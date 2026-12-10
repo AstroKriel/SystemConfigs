@@ -44,13 +44,15 @@ uv venv
 uv pip install -e .
 ```
 
-The main checkout environment is used for forking new feature branches and admin operations; it is never the local link-target downstream consumers resolve to, see [Linking Editable Libraries](#linking-editable-libraries) below.
+The main checkout environment is used for forking new feature branches and admin operations. Downstream repos still link to the base clone itself; see [Linking Editable Libraries](#linking-editable-libraries) below.
 
 ---
 
 ## Linking Editable Libraries
 
-Personal libraries are referenced by a pinned git commit once mature, see [`<rules>/code/asgard.md`](../../code/asgard.md). For active cross-repo development, override the pin locally inside a worktree, but never in the base clone (see [`<rules>/workflow/git/worktrees.md`](../git/worktrees.md)), and never commit the override.
+A downstream repo commits one of two references to a personal library. While the repo is young, it commits an editable path to the base clone of the library, which exists on every Asgard checkout. Once it matures, it commits a pinned git commit; see [`<rules>/code/asgard.md`](../../code/asgard.md).
+
+For active cross-repo development, override that reference locally to point at the `local/<default-branch>` worktree or a feature worktree. Make the override inside a worktree of the downstream repo, never in its base clone (see [`<rules>/workflow/git/worktrees.md`](../git/worktrees.md)). Never commit the override: a committed path to a worktree breaks on any machine without that worktree.
 
 ### Opening a `local/main` Worktree
 
