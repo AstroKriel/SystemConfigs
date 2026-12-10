@@ -62,7 +62,7 @@ Subsection markers use a single line:
 | Within groups | `import ...` lines first, then `from ... import ...` lines |
 | Sort order | alphabetise within each block |
 | Spacing | one blank line between the two blocks when both appear in the same group |
-| Aliases | never `import <module> as <abbrev>`; use the full name or a descriptive alias |
+| Aliases | never `import <module> as <abbrev>`; never alias a module from the current project, unless the file imports two modules with the same name (see below) |
 | Module imports | import the module, not individual functions: `from <package>.<module> import <module>` then `<module>.<function>(...)` |
 | Long imports | with three or more names, use parentheses with one name per line and trailing commas |
 | Re-exports | use `from <module> import <name> as <name>` (self-alias) so pyright recognises the re-export |
@@ -73,6 +73,12 @@ Exceptions to the module imports rule:
 |---|---|
 | Third-party with namespace prefix | `from <package>.<module> import <Class> as <prefix>_<Class>`; use `mpl_` for matplotlib, `scipy_` for scipy, `rich_` for rich |
 | Universally idiomatic stdlib | `from pathlib import Path`, `from typing import Any`, `from dataclasses import dataclass`, `from enum import Enum` |
+
+**Same-named modules:**
+
+When a file imports two project modules with the same name, alias both. Choose each alias so it reads as a natural name that also says which level the module comes from: `compute_<level_a>_<quantity>` and `compute_<level_b>_<quantity>`, not `<level_a>_compute_<quantity>`.
+
+Treat a double import in library code as a warning sign. It usually means that a piece both modules need belongs in a module of its own. Move that piece into its own module, and the double import goes away. A test that checks one level against the other is the expected exception, because it needs both modules.
 
 ---
 

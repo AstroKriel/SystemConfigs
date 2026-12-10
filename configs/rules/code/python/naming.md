@@ -14,6 +14,7 @@ Filename conventions follow [`<rules>/code/naming.md`](../naming.md), applied wi
 | Scripts | verb-noun: `<verb>_<noun>.py` |
 | Modules | verb-noun for action modules; noun-noun for type, model, or data structure modules |
 | Private modules | leading underscore: `_<verb>_<noun>.py` |
+| Shared names | modules that do the same job at different levels of a library share a name: `<arrays_package>/compute_<quantity>.py` and `<fields_package>/compute_<quantity>.py` |
 | Packages | named for the concept they expose: `arrays`, `fields`, `plots` |
 
 ### Module Growth
