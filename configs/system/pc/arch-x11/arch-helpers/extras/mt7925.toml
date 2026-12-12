@@ -1,0 +1,15 @@
+# arch_helpers extras: the MediaTek MT7925 card, which carries both Wi-Fi and Bluetooth.
+
+[[check]]
+name = "Bluetooth controller powered"
+stage = "after-reboot"
+when_updated = ["linux", "linux-firmware-mediatek", "bluez"]
+command = "sh -c 'bluetoothctl show | grep -q \"Powered: yes\"'"
+note = "the controller timed out at boot on 2026-09-12 and 2026-11-28 and recovered"
+
+[[check]]
+name = "Wi-Fi connects"
+stage = "after-reboot"
+when_updated = ["linux", "linux-firmware-mediatek", "networkmanager", "wpa_supplicant"]
+manual = "connect to Wi-Fi; if the new firmware broke it, reinstall the cached firmware listed under check_rollback_cache"
+note = "notes/network.md"

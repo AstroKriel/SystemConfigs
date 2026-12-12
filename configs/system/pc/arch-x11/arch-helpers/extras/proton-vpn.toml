@@ -1,0 +1,9 @@
+# arch_helpers extras: the Proton VPN daemon, which fails until the reboot after it is updated.
+
+[[check]]
+name = "Proton VPN daemon running"
+stage = "after-reboot"
+when_updated = ["proton-vpn-daemon", "python-proton-vpn-api-core", "linux"]
+command = "systemctl is-active proton.VPN.service"
+expect = "active"
+note = "the 0.14 daemon builds BPF for the running kernel, so it fails between the update and the reboot"

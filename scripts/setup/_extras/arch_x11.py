@@ -116,6 +116,48 @@ EXTRAS: dict[str, ExtraConfig] = {
         target_path=Path.home() / ".config" / "zathura" / "zathurarc",
         required_platforms=("linux", "x11"),
     ),
+    "pc/arch-x11/arch-helpers/config.toml":
+    ExtraConfig(
+        name="arch_helpers config",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "config.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "config.toml",
+        required_platforms=("linux", "arch"),
+    ),
+    "pc/arch-x11/arch-helpers/extras/x11-amdgpu.toml":
+    ExtraConfig(
+        name="arch_helpers extras: X11 on AMD",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "extras" / "x11-amdgpu.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "extras" / "x11-amdgpu.toml",
+        required_platforms=("linux", "arch", "x11"),
+    ),
+    "pc/arch-x11/arch-helpers/extras/pipewire-no-ucm.toml":
+    ExtraConfig(
+        name="arch_helpers extras: internal microphone",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "extras" / "pipewire-no-ucm.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "extras" / "pipewire-no-ucm.toml",
+        required_platforms=("linux", "arch"),
+    ),
+    "pc/arch-x11/arch-helpers/extras/dock.toml":
+    ExtraConfig(
+        name="arch_helpers extras: dock",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "extras" / "dock.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "extras" / "dock.toml",
+        required_platforms=("linux", "arch"),
+    ),
+    "pc/arch-x11/arch-helpers/extras/mt7925.toml":
+    ExtraConfig(
+        name="arch_helpers extras: MT7925 Wi-Fi and Bluetooth",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "extras" / "mt7925.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "extras" / "mt7925.toml",
+        required_platforms=("linux", "arch"),
+    ),
+    "pc/arch-x11/arch-helpers/extras/proton-vpn.toml":
+    ExtraConfig(
+        name="arch_helpers extras: Proton VPN",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "arch-helpers" / "extras" / "proton-vpn.toml",
+        target_path=Path.home() / ".config" / "arch_helpers" / "extras" / "proton-vpn.toml",
+        required_platforms=("linux", "arch"),
+    ),
     "workarounds/arch-x11/no-ucm.conf":
     ExtraConfig(
         name="WirePlumber no-UCM workaround",

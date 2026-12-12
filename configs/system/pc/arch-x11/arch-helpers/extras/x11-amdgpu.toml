@@ -1,0 +1,16 @@
+# arch_helpers extras: X11 on the AMD GPU of the Framework 13.
+
+[[check]]
+name = "Xorg driver moves with the server"
+stage = "before-update"
+when_updated = ["xorg-server"]
+manual = "check that any installed xf86-video-* package is in the same update; a driver left behind crash-looped lightdm on 2026-10-09"
+note = "pending-issues.md: X11 AMD graphics"
+
+[[check]]
+name = "amdgpu debug mask still applied"
+stage = "after-reboot"
+when_updated = ["linux", "linux-firmware-amdgpu", "mesa", "xorg-server"]
+command = "cat /sys/module/amdgpu/parameters/dcdebugmask"
+expect = "16"
+note = "pending-issues.md: X11 AMD graphics (PSR freeze workaround)"

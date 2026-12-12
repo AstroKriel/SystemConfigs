@@ -1,0 +1,8 @@
+# arch_helpers extras: the internal microphone, which needs the no-UCM WirePlumber workaround.
+
+[[check]]
+name = "internal microphone works"
+stage = "after-reboot"
+when_updated = ["pipewire", "wireplumber", "alsa-ucm-conf", "alsa-card-profiles", "sof-firmware"]
+manual = "record a few seconds with the internal microphone and play it back"
+note = "pending-issues.md: Internal microphone"

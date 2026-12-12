@@ -1,0 +1,8 @@
+# arch_helpers extras: the USB-C dock at the desk, with its screens and ethernet.
+
+[[check]]
+name = "dock, screens, and dock ethernet"
+stage = "after-reboot"
+when_updated = ["linux", "linux-firmware-amdgpu", "linux-firmware-realtek", "mesa", "xorg-server", "autorandr"]
+manual = "plug in the dock; check both screens take their layout and the dock's ethernet gets an address"
+note = "pending-issues.md: Widescreen goes black; notes/network.md"

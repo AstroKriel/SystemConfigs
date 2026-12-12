@@ -1,0 +1,3 @@
+# arch_helpers: commit and push each update folder after every stage, so the evidence can be read from another
+# device if the machine does not come back after the reboot. The folder lives in the private SystemNotes repo.
+publish = true
