@@ -166,6 +166,14 @@ EXTRAS: dict[str, ExtraConfig] = {
         required_platforms=("linux", "x11"),
         requires_sudo=True,
     ),
+    "workarounds/arch-x11/autorandr-override.conf":
+    ExtraConfig(
+        name="autorandr service override: run as the desktop user",
+        source_path=WORKAROUNDS_DIR / "arch-x11" / "autorandr-override.conf",
+        target_path=Path("/etc") / "systemd" / "system" / "autorandr.service.d" / "override.conf",
+        required_platforms=("linux", "x11"),
+        requires_sudo=True,
+    ),
     "workarounds/arch-x11/xfce-session.service":
     ExtraConfig(
         name="XFCE graphical-session target activation",

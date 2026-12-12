@@ -48,4 +48,5 @@ extras = [
   "pc/ssh-agent.sh",
   "workarounds/arch-x11/no-ucm.conf",
   "workarounds/arch-x11/xfce-session.service",
+  "workarounds/arch-x11/autorandr-override.conf",
 ]
