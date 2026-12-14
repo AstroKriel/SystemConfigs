@@ -35,6 +35,12 @@ Once a project matures and the dependency stabilises, pin personal libraries to 
 
 ---
 
+## Layering
+
+A concept used across layers lives in the lowest layer that needs it; e.g. a type used by both validation and analysis code lives with validation. A type and the checks that use it share one module, so imports run one way.
+
+---
+
 ## Terminal Feedback
 
 - User-facing terminal feedback uses `jormi.ww_io.manage_log`: actions, progress messages, warnings, summaries, skipped work, created/saved files, validation-script pass/fail status, and other operational messages intended for a person reading the terminal.

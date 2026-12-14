@@ -43,6 +43,8 @@ Subsection markers use a single line:
 ## --- SUBSECTION NAME
 ```
 
+Name a section for what its code does, not for a class it holds: `## === <PURPOSE>`, not `## === <CLASS NAME>`.
+
 ---
 
 ## Imports

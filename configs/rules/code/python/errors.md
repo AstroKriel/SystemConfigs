@@ -35,6 +35,7 @@ How to handle errors in Python, including which exceptions to raise and how to p
 | `:` | narrows scope; each colon introduces a more specific detail: `"config error: output_dir: path does not exist."` |
 | `;` | joins a contrasting clause (`got`, `searched in`, `found N`): `"must be positive; got -1."` |
 | Chaining | wrap caught exceptions with `raise ... from error`; the chain carries the why, don't repeat it in the message |
+| Caller context | when a caller knows more than a shared check (what led to the failure, how to fix it), call the check in `try` and re-raise with that context `from` the error; never copy the check to get a custom message |
 | Soft errors | accept `raise_error: bool = True`; raise when `True`, log/warn when `False`; use only at high-level entry points where a caller may want to continue past a single failure; low-level helpers always raise unconditionally |
 
 | Message type | Pattern |
@@ -51,4 +52,16 @@ raise ValueError(f"`{<param>}` must be one of {<valid_options>}; got `{<value>}`
 raise ValueError(f"<item> not found: `{<key>}`; searched in {<location>}.")
 raise FileNotFoundError(f"config error: `<field>`: <reason>; got {<path>}.")
 raise RuntimeError(f"`{<command>}` failed.") from <error>
+```
+
+Adding caller context to a shared check:
+
+```python
+try:
+    <validation_module>.ensure_<criteria>(
+        <param>=<value>,
+        param_name="<param>",
+    )
+except ValueError as error:
+    raise ValueError("<what led to the failure>; <how to fix it>.") from error
 ```

@@ -98,6 +98,7 @@ Always use strong, specific verb prefixes. Avoid weak or generic leading words t
 | State predicates | `is_*` or `has_*` prefix: `is_loading`, `has_errors` |
 | Action flags | verb or adjective phrase, no `is_*`: `verbose`, `dry_run`, `overwrite` |
 | Receiver variables | name after the noun in the called function: `<noun> = <verb>_<noun>(...)`, not `result` |
+| Instances | an instance takes the snake_case form of its class name, keeping every word: `<ClassName>` gives `<class_name>`; a qualifier may lead: `<qualifier>_<class_name>` |
 
 Fields wired directly to a CLI flag use the argparse-derived name (`--<flag-param>` -> `<flag_param>`) regardless of prefix convention.
 

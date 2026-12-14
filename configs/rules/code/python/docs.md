@@ -10,7 +10,7 @@ Prose style follows [`<rules>/writing/markdown.md`](../../writing/markdown.md): 
 
 ### Scope
 
-- Write docstrings for all public functions, methods, classes, and dataclasses.
+- Write docstrings for public functions, methods, classes, and dataclasses, unless the name, signature, and types already say everything.
 - Docstrings are optional for private functions and methods.
 
 ### Format
