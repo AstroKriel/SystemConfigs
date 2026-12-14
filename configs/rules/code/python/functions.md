@@ -55,7 +55,7 @@ def <verb>_<noun>(
 | Validation | always separated into `ensure_*` / `check_*` helpers, called before any logic |
 | Helpers | private (`_` prefix), each doing exactly one sub-task |
 | Recipe | public functions read as a recipe: validate -> sub-task 1 -> sub-task 2 -> return |
-| Alternatives | when an `if` picks between outcomes, the last one gets its own `else:` even when the first returns; an `if` that only raises on bad input has no `else:`, and the code after it carries on unindented |
+| Alternatives | when an `if` picks between answers, the last one gets its own `else:` even when the first returns; an `if` that stops the function on a failed check (raising, or returning a failure value such as `False` or `None`) has no `else:`, and the code after it carries on unindented |
 | No coercion | a function does what its name and docstring promise; when it reads a request in a different sensible way, the docstring says so; it never drops or alters input silently (non-finite values raise; filtering is the caller's explicit step); a value it would otherwise pick silently, such as a tolerance, is a parameter passed as a typed object |
 
 ---
