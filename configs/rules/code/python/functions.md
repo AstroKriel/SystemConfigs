@@ -55,8 +55,34 @@ def <verb>_<noun>(
 | Validation | always separated into `ensure_*` / `check_*` helpers, called before any logic |
 | Helpers | private (`_` prefix), each doing exactly one sub-task |
 | Recipe | public functions read as a recipe: validate -> sub-task 1 -> sub-task 2 -> return |
+| No ternaries | never `<a> if <condition> else <b>`, including in returns, keyword arguments and comprehensions; assign a local with `if`/`else`, then use the local |
 | Alternatives | when an `if` picks between answers, the last one gets its own `else:` even when the first returns; an `if` that stops the function on a failed check (raising, or returning a failure value such as `False` or `None`) has no `else:`, and the code after it carries on unindented |
 | No coercion | a function does what its name and docstring promise; when it reads a request in a different sensible way, the docstring says so; it never drops or alters input silently (non-finite values raise; filtering is the caller's explicit step); a value it would otherwise pick silently, such as a tolerance, is a parameter passed as a typed object |
+
+Alternatives versus gates:
+
+```python
+## answers: when an if picks the result, including a shortcut for a special input; the last answer gets its own else
+if <condition>:
+    return <first_answer>
+else:
+    return <second_answer>
+
+## answer chain: when there are more than two answers; one flat if/elif/else
+if <first_condition>:
+    return <first_answer>
+elif <second_condition>:
+    return <second_answer>
+else:
+    return <last_answer>
+
+## gates: when an if stops the function on a failed check; no else, and the main path carries on unindented
+if <check_fails>:
+    raise ValueError("<what failed>.")
+if <other_check_fails>:
+    return <failure_value>
+<main_path>
+```
 
 ---
 
