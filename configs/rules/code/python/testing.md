@@ -25,9 +25,9 @@ class Test<Concept>_<Aspect>(unittest.TestCase):
 - Use when a unit test is not practical: numerical convergence, decomposition accuracy, or integrated behaviour across modules.
 - Run via `uv run vtests/run_all.py`, which runs each `test_*.py` as a subprocess and passes or fails on its exit code.
 - Each is one `Test`-prefixed class, so a project can also collect them with pytest.
-- Every vtest saves one figure, inspected by eye; a numeric pass/fail check is optional.
+- A vtest builds confidence by showing its work: how the problem is set up, how it is solved, and how the answer compares with what is expected. For example, plot the input field, overlay the computed gradient on the exact one, and show the error shrinking as resolution grows.
 
-`__init__` stores only tunable test parameters; `run` creates the figure and drives the checks, passing data explicitly to single-task helpers. A helper lives on the class only if it reads one of those parameters; otherwise it is a module-level function:
+`__init__` stores only tunable test parameters; `run` sets up the problem and drives the checks, passing data explicitly to single-task helpers. A helper lives on the class only if it reads one of those parameters; otherwise it is a module-level function:
 
 ```python
 class Test<Concept>:
