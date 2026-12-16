@@ -98,6 +98,23 @@ Defined in a dedicated `## === TYPE ALIASES` section, before any functions:
 
 ---
 
+## Data Types
+
+Dataclasses and enums go in a dedicated `## === DATA TYPES` section, after any type aliases and before any functions. The `## === TYPE ALIASES` section holds only `TypeAlias` lines.
+
+```python
+##
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class <Name>:
+    <field>: <Type>
+```
+
+---
+
 ## File Patterns
 
 ### Module
