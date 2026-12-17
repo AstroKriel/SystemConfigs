@@ -81,6 +81,20 @@ EXTRAS: dict[str, ExtraConfig] = {
         target_path=Path.home() / ".local" / "bin" / "conky-gpu-temp",
         required_platforms=("linux", "x11"),
     ),
+    "pc/arch-x11/conky/conky-eth":
+    ExtraConfig(
+        name="conky ethernet script",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "conky" / "conky-eth",
+        target_path=Path.home() / ".local" / "bin" / "conky-eth",
+        required_platforms=("linux", "x11"),
+    ),
+    "pc/arch-x11/conky/conky-wifi":
+    ExtraConfig(
+        name="conky Wi-Fi script",
+        source_path=SYSTEM_DIR / "pc" / "arch-x11" / "conky" / "conky-wifi",
+        target_path=Path.home() / ".local" / "bin" / "conky-wifi",
+        required_platforms=("linux", "x11"),
+    ),
     "pc/arch-x11/window-management/center-window":
     ExtraConfig(
         name="center-window script",

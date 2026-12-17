@@ -33,6 +33,8 @@ extras = [
   "pc/arch-x11/conky/conky-gpu",
   "pc/arch-x11/conky/conky-cpu-temp",
   "pc/arch-x11/conky/conky-gpu-temp",
+  "pc/arch-x11/conky/conky-eth",
+  "pc/arch-x11/conky/conky-wifi",
   "pc/arch-x11/window-management/center-window",
   "pc/arch-x11/window-management/tile-window",
   "pc/arch-x11/autorandr/postswitch",

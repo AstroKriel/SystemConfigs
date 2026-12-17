@@ -1,0 +1,14 @@
+#!/bin/sh
+# Prints one field of the active Wi-Fi connection on wlp192s0, read from NetworkManager.
+# conky's own wireless_* variables print nothing on this machine, so this replaces them.
+# Fields: ssid, band (2.4, 5 or 6 GHz, then signal strength), rate, ap (the access point BSSID).
+# Prints "-" when there is no active Wi-Fi connection or the field is empty.
+line=$(nmcli -t -f ACTIVE,SSID,FREQ,RATE,SIGNAL,BSSID device wifi list ifname wlp192s0 --rescan no 2>/dev/null | grep -m1 '^yes:' | sed 's/\\:/-/g')
+echo "$line" | awk -F: -v field="$1" '
+  field == "ssid" {value = $2}
+  field == "band" && $3 != "" && $3 + 0 < 3000 {value = "2.4 GHz  " $5 "%"}
+  field == "band" && $3 + 0 >= 3000 && $3 + 0 < 5925 {value = "5 GHz  " $5 "%"}
+  field == "band" && $3 + 0 >= 5925 {value = "6 GHz  " $5 "%"}
+  field == "rate" {value = $4}
+  field == "ap" {value = $6; gsub("-", ":", value)}
+  END {if (value == "") value = "-"; print value}'
