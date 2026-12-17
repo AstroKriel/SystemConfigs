@@ -63,12 +63,13 @@ For active cross-repo development, override that reference locally to point at t
 
 ### Opening a `local/main` Worktree
 
-Each package keeps a dedicated worktree that sits at the tip of `<default-branch>` and never takes on any commits directly. Its branch, position relative to the base clone, and lifecycle are:
+Open a dedicated worktree at the tip of `<default-branch>` only while a downstream override needs it, and remove it once the override is dropped; a mirror that nothing points at goes stale. It never takes on any commits directly. Its branch, position relative to the base clone, and lifetime are:
 
 | Rule | Detail |
 |---|---|
 | Branch | `local/<default-branch>` |
 | Position | `submodules/<package>-worktrees/local-<default-branch>`, alongside feature worktrees |
+| Lifetime | from the first local override that points at it until that override is dropped |
 | Update | fast-forward merge changes in via: `git fetch && git merge --ff-only origin/<default-branch>` |
 
 > **Note:** this worktree should be treated as a pure mirror; no local changes should be made beyond what `<default-branch>` already has, with the only exception its own `[tool.uv.sources]`/`uv.lock` being locally overridden as described below.

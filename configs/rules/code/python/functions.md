@@ -86,10 +86,44 @@ if <other_check_fails>:
 
 ---
 
+## Conditions
+
+A part of a condition is trivial when it is a name, an attribute, a literal, a comparison between those, or an `isinstance` check: `<value> is None`, `<count> != 0`, `not <flag>`. Evaluate any other part first, such as a function call or `len(<items>) > 0`, and store it in a named boolean, `<subject>_is_<predicate>`, so the condition reads as a sentence. This holds for `if`, `elif`, `while`, and `return`; a filter inside a comprehension has nowhere to store a variable, so it stays as it is.
+
+```python
+<subject>_is_<predicate> = <check>(<args>)
+<items>_are_<predicate> = len(<items>) > 0
+if <subject>_is_<predicate> and <items>_are_<predicate>:
+```
+
+When a call returns a raw value that is then tested, store the value first, named for what it holds, then name the test:
+
+```python
+## the test is buried at the end of the call
+<subject>_is_<predicate> = <call>(<args>) <comparison> <reference>
+
+## the value is named first, so the test reads on its own
+<value_name> = <call>(<args>)
+<subject>_is_<predicate> = <value_name> <comparison> <reference>
+```
+
+When a part is only safe because an earlier part guards it, such as a check on a value that may be `None`, decide the named boolean with a flat `if`/`else`, so the guarded check runs only in its own branch:
+
+```python
+if <value> is None:
+    <value>_is_valid = True
+else:
+    <value>_is_valid = <check>(<value>)
+if not <value>_is_valid:
+    raise ValueError("<what failed>.")
+```
+
+---
+
 ## Call Sites
 
 - Pass each argument explicitly by keyword name.
-- Positional-only arguments (e.g. `str.split(",", 1)`) are exempt and may stay inline.
+- Two kinds of argument may stay positional: positional-only arguments (e.g. `str.split(",", 1)`), and the leading subject of a subject-first function (see Signatures), e.g. `<verb>_<noun>(<subject>, <param>=<value>)`.
 
 **Single-argument calls** stay on one line:
 
