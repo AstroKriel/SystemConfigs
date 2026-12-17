@@ -12,7 +12,8 @@ How to set up a Python library package, covering build backend, Python version, 
 ├── README.md
 ├── src/
 │   └── <package>/  # the installable package
-│       └── __init__.py
+│       ├── __init__.py
+│       └── py.typed  # tells type checkers the package is typed
 ├── utests/  # unit tests
 └── vtests/  # validation tests
 ```
@@ -31,6 +32,8 @@ build-backend = "hatchling.build"
 [tool.hatch.build]
 sources = ["src"]
 ```
+
+Do **not** add a `MANIFEST.in`; hatchling does not read it.
 
 ---
 
