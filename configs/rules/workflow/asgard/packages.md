@@ -36,12 +36,19 @@ git worktree remove ../<package>-worktrees/<branch-slug>
 
 ### Environment
 
-Each worktree has its own `.venv` so scripts and tests run against the feature branch code. `<branch-slug>` is the branch name with `/` replaced by `-` (e.g. `<verb>-<name>`).
+Each worktree has its own `.venv` so scripts and tests run against the feature branch code. `<branch-slug>` is the branch name with `/` replaced by `-` (e.g. `<verb>-<name>`). Build it from the lockfile, with every dependency group:
 
 ```bash
 cd ../<package>-worktrees/<branch-slug>
-uv venv
-uv pip install -e .
+uv sync --all-groups
+```
+
+> **Note:** `uv pip install -e .` ignores `uv.lock` and skips dependency groups, so the worktree can run other versions than the base clone and lack `pytest`.
+
+Libraries do not pin Python, so set a global pin once per machine, matching the base clones:
+
+```bash
+uv python pin --global <version>
 ```
 
 The main checkout environment is used for forking new feature branches and admin operations. Downstream repos still link to the base clone itself; see [Linking Editable Libraries](#linking-editable-libraries) below.

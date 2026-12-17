@@ -32,6 +32,8 @@ Initialise a new project:
 uv init <project-name>
 ```
 
+`uv init` writes a `.python-version`; commit it, so every clone runs the same Python.
+
 Common commands:
 
 | Command | Purpose |
@@ -41,6 +43,7 @@ Common commands:
 | `uv sync` | install all dependencies from the lockfile |
 | `uv run <command>` | run a command in the project environment |
 | `uv lock` | regenerate the lockfile |
+| `uv python pin <version>` | change the Python version the project runs on |
 
 Always use `uv run` rather than activating the virtual environment manually.
 

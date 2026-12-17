@@ -1,6 +1,6 @@
 # Python: Module Setup
 
-How to set up a Python library package, covering build backend, source layout, and editable installation.
+How to set up a Python library package, covering build backend, Python version, source layout, and editable installation.
 
 ---
 
@@ -31,6 +31,18 @@ build-backend = "hatchling.build"
 [tool.hatch.build]
 sources = ["src"]
 ```
+
+---
+
+## Python Version
+
+Do not commit a `.python-version`. Declare the supported range in `requires-python`, and test each version in it in CI:
+
+```bash
+uv init --lib --no-pin-python <package-name>
+```
+
+> **Note:** a pin forces everyone working on the library onto one version; projects that use it pin their own.
 
 ---
 
