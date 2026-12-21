@@ -95,7 +95,7 @@ The local folder name and the GitHub repository name follow different convention
 | Location | Format | Example |
 |---|---|---|
 | Local folder | `<author1>[-<author2>]-<year>-<title-identifiers>` | `<author1>-<author2>-2025-<title>` |
-| GitHub | `<Author1>[<Author2>]<year>-<title-identifiers>` | `<Author1><Author2>2025-<title>` |
+| GitHub | `<Author1>[-<Author2>]-<year>-<title-identifiers>` | `<Author1>-<Author2>-2025-<title>` |
 
 For two or three authors, include all names; for more, use only the first author's name.
 
