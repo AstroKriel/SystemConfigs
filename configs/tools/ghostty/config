@@ -1,6 +1,8 @@
 term = "xterm-256color"
+theme = dark:Catppuccin Mocha,light:Catppuccin Latte
 background-opacity = 0.95
-copy-on-select = clipboard
+window-padding-x = 10
+window-padding-y = 10
 macos-option-as-alt = true
 font-feature = "-calt, -liga, -dlig"
 mouse-scroll-multiplier = precision:3,discrete:3

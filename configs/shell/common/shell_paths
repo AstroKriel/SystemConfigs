@@ -23,6 +23,7 @@ prepend_to_path() {
 ##
 
 prepend_to_path PATH "$HOME/.local/bin"
+prepend_to_path PATH "/opt/visit/bin"
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
     export HOMEBREW_NO_ENV_HINTS=1

@@ -9,6 +9,15 @@ fi
 
 ACTIVE_WINDOW_ID=$(xdotool getactivewindow)
 
+## if nothing is actually focused, this can resolve to xfdesktop's own window
+## (the one rendering the wallpaper) instead of failing; moving/resizing that
+## corrupts the desktop background and general rendering, so bail out instead.
+ACTIVE_WINDOW_CLASS=$(xdotool getwindowclassname "$ACTIVE_WINDOW_ID" 2>/dev/null)
+if [[ -z $ACTIVE_WINDOW_ID || $ACTIVE_WINDOW_CLASS == "Xfdesktop" ]]; then
+  echo "tile-window: no application window is focused, doing nothing." >&2
+  exit 0
+fi
+
 xdotool windowstate --remove FULLSCREEN "$ACTIVE_WINDOW_ID"
 xdotool windowstate --remove MAXIMIZED_VERT "$ACTIVE_WINDOW_ID"
 xdotool windowstate --remove MAXIMIZED_HORZ "$ACTIVE_WINDOW_ID"
