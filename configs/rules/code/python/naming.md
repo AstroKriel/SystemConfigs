@@ -12,7 +12,9 @@ Filename conventions follow [`<rules>/code/naming.md`](../naming.md), applied wi
 |---|---|
 | Casing | `snake_case` for all filenames |
 | Scripts | verb-noun: `<verb>_<noun>.py` |
-| Modules | verb-noun for action modules; noun-noun for type, model, or data structure modules |
+| Modules | verb-noun when the module does one job to one kind of data: `compute_<quantity>.py`; noun-noun when it defines types or models: `<noun>_types.py`, `<noun>_models.py`; `<noun>_operators.py` for the operations on one kind of object |
+| Family members | when sibling modules are members of one family, such as problems, backends, diagnostics, or the elements of a physical model, name each module after its member and let the package name the family: `<family>/<member>.py` |
+| Choosing | name a module the way a reader looks for it: by the job when they come with data to process, by the concept when they come to understand one; siblings in one package follow one pattern |
 | Private modules | leading underscore: `_<verb>_<noun>.py` |
 | Shared names | modules that do the same job at different levels of a library share a name: `<arrays_package>/compute_<quantity>.py` and `<fields_package>/compute_<quantity>.py` |
 | Packages | named for the concept they expose: `arrays`, `fields`, `plots` |

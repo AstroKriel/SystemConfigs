@@ -54,6 +54,7 @@ def <verb>_<noun>(
 | Blank lines | no blank lines inside a function body, except one blank line above and below a nested function definition |
 | Validation | always separated into `ensure_*` / `check_*` helpers, called before any logic |
 | Helpers | private (`_` prefix), each doing exactly one sub-task |
+| Nested functions | only to adapt a third-party callback signature, such as `scipy.optimize.root(fun=<callback>)`: convert the arguments the library passes, then call one private helper; the logic lives in the helper |
 | Recipe | public functions read as a recipe: validate -> sub-task 1 -> sub-task 2 -> return |
 | No ternaries | never `<a> if <condition> else <b>`, including in returns, keyword arguments and comprehensions; assign a local with `if`/`else`, then use the local |
 | Alternatives | when an `if` picks between answers, the last one gets its own `else:` even when the first returns; an `if` that stops the function on a failed check (raising, or returning a failure value such as `False` or `None`) has no `else:`, and the code after it carries on unindented |
@@ -123,7 +124,7 @@ if not <value>_is_valid:
 ## Call Sites
 
 - Pass each argument explicitly by keyword name.
-- Two kinds of argument may stay positional: positional-only arguments (e.g. `str.split(",", 1)`), and the leading subject of a subject-first function (see Signatures), e.g. `<verb>_<noun>(<subject>, <param>=<value>)`.
+- Three kinds of argument may stay positional: positional-only arguments (e.g. `str.split(",", 1)`), the leading subject of a subject-first function (see Signatures), e.g. `<verb>_<noun>(<subject>, <param>=<value>)`, and arguments to an external function whose parameter names do not say what they hold, e.g. `<external_function>(<value>, <value>)`. Pass an external argument by keyword when its name does say what it holds: `<external_function>(<descriptive_parameter>=<value>)`.
 
 **Single-argument calls** stay on one line:
 

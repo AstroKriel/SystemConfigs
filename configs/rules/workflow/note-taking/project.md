@@ -24,7 +24,7 @@ Covered by this file:
 Start with just `README.md`. Add files only as the project grows. Two guiding principles:
 
 - The entry point for any folder is always `README.md`.
-- A file splits into a folder of the same name when its content spans multiple domains or grows too large (the top rung of the structure ladder in [`writing/markdown.md`](../../writing/markdown.md)).
+- A file splits into a folder of the same name when its content spans multiple domains or grows too large (the top structure level in [`writing/markdown.md`](../../writing/markdown.md)).
 
 ```text
 <paper>/
@@ -55,7 +55,7 @@ Figures not tied to a thread belong in the project repo, not `<project-notes>`.
 
 The log is an append-only session trail: each dated entry is a snapshot of one session's understanding at that moment. Notes and threads evolve; the log does not.
 
-Every kind of note keeps its log the same way, and lets its form emerge like any other file on the structure ladder in [`writing/markdown.md`](../../writing/markdown.md):
+Every kind of note keeps its log the same way, and lets its form emerge like any other file through the structure levels in [`writing/markdown.md`](../../writing/markdown.md):
 
 - The log starts as `log.md` next to the `README.md`, never inside it. It opens with `# <Name>: Log`, and each entry is a `## YYYY-MM-DD: <title>` section. An entry can hold `###` subsections.
 - Entries are appended in the order they are written. An entry written late keeps its place; it is not moved into date order, because the log is never rewritten.

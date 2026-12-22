@@ -69,6 +69,7 @@ Conventions for formatting, structuring, and writing Markdown documentation.
 | Headings | `##` for top-level sections, `###` for subsections |
 | No trailing period on headings | |
 | Bold sub-labels | `**Label:**` to group related tables within a section when a `###` heading is too heavy |
+| Bold lead-ins | a bold lead-in to a paragraph or list item is either a label ending in a colon, `**Label:** text`, or a complete short instruction ending in a full stop, `**Do this.** Explanation.`; never the start of a sentence that continues in plain text |
 | Numbered lists | for sequential steps or ordered rules where position carries meaning |
 | Bullet lists | for unordered items |
 | Table column names | every column must have a name; an unnamed column is a sign the table should be a bullet list |
@@ -77,17 +78,17 @@ Conventions for formatting, structuring, and writing Markdown documentation.
 
 ## Choosing a form
 
-Content grows over time, so it lives in the lightest form that holds it now and is promoted up a ladder as it outgrows that form. Each rung is extended by slotting in a unit, never by rewriting:
+Content grows over time, so it lives in the lightest form that holds it now and is promoted to a higher structure level as it outgrows that form. Higher levels add structure, not words, so that the meaningful information stays easy to find as the content grows. Each level is extended by slotting in a unit, never by rewriting:
 
-| Rung | Use when | Grow by |
-|---|---|---|
-| Prose | a concept that has not yet resolved into discrete items | Promoting to the next rung |
-| Bullet list | items become enumerable and lose their narrative connection | Adding bullets |
-| Table | items share two or more real columns: a mapping, a comparison, or a label-to-definition lookup | Adding rows |
-| Subsection with a table or bullets | one concept grows rich enough to need its own heading and internal structure | Adding subsections |
-| Sub-file | a section outgrows the file or spans domains (see [`<rules>/workflow/note-taking/project.md`](../workflow/note-taking/project.md)) | Adding files |
+| Structure level | Form | Use when | Grow by |
+|---|---|---|---|
+| 1 | Prose | a concept that has not yet resolved into discrete items | Promoting to level 2 |
+| 2 | Bullet list | items become enumerable and lose their narrative connection | Adding bullets |
+| 3 | Table | items share two or more real columns: a mapping, a comparison, or a label-to-definition lookup | Adding rows |
+| 4 | Subsection with a table or bullets | one concept grows rich enough to need its own heading and internal structure | Adding subsections |
+| 5 | Sub-file | a section outgrows the file or spans domains (see [`<rules>/workflow/note-taking/project.md`](../workflow/note-taking/project.md)) | Adding files |
 
-Promote when the current rung strains:
+Promote when the current level strains:
 
 - Prose that gains enumerable items wants to be a bullet list.
 - A bullet that keeps gaining the same repeated field wants to be a table.
@@ -96,13 +97,21 @@ Promote when the current rung strains:
 
 A table earns its place only with two or more columns that each carry the same kind of value in every row. To test a would-be table, name the second column: if it has one consistent name and value-kind per row it is a table; if the only honest name is "Notes", the cells differ in kind and it is still a bullet list.
 
-Prose may appear at any rung to introduce, frame, or link; the ladder governs the primary medium for the content, not whether story is present.
+Prose may appear at any level to introduce, frame, or link; the structure level governs the primary medium for the content, not whether story is present.
 
 ---
 
 ## Code Blocks
 
 Runnable commands and copy-paste instructions are written in code blocks, not inline prose. Inline code remains appropriate for naming a command, script, path, module, key, or flag when the reader is not being asked to run it. Runnable commands are shown in full, as they would actually be entered, with no ellipsis or shorthand. Do not add inline comments that contain conditions or guidance requiring a decision; express those as prose before or between blocks.
+
+A long command, one with several options or a long path, is split over lines. The first line holds the command and what it acts on; each option follows on its own line with its value, indented four spaces, and every line but the last ends in a backslash. Short commands with one or two arguments stay on one line.
+
+```bash
+quokka build -d <preset> <problem> \
+    --source default \
+    --root <repo-root>
+```
 
 ---
 
