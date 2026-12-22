@@ -6,4 +6,12 @@
       "shift-alt-a": "agent::AllowOnce",
     },
   },
+  {
+    "context": "AcpThread",
+    "bindings": {
+      "super-alt-y": "agent::AllowOnce",
+      "super-alt-ctrl-y": "agent::AllowAlways",
+      "super-alt-n": "agent::RejectOnce",
+    },
+  },
 ]

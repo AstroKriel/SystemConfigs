@@ -1,0 +1,15 @@
+[
+  {
+    "context": "Editor && extension == md",
+    "bindings": {
+      "super-alt-enter": "markdown::OpenPreview",
+      "super-alt-ctrl-enter": "markdown::OpenPreviewToTheSide",
+    },
+  },
+  {
+    "context": "MarkdownPreview",
+    "bindings": {
+      "super-alt-enter": "markdown::CloseAndReturnToEditor",
+    },
+  },
+]

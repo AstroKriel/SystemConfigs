@@ -123,7 +123,7 @@ return {
   },
 
   { -- better "around/inside" text objects
-    "echasnovski/mini.ai",
+    "nvim-mini/mini.ai",
     version = "*",
     config = function()
       require("mini.ai").setup()
@@ -131,10 +131,27 @@ return {
   },
 
   { -- surround editing
-    "echasnovski/mini.surround",
+    "nvim-mini/mini.surround",
     version = "*",
     config = function()
       require("mini.surround").setup()
+    end,
+  },
+
+  { -- per-directory session persistence: which files/splits were open, paired with tmux-resurrect's cwd restore
+    "nvim-mini/mini.sessions",
+    version = "*",
+    config = function()
+      require("mini.sessions").setup({
+        directory = "", -- local (per-directory) sessions only, no global session store
+        autoread = true, -- restore Session.vim automatically when nvim opens with no file arguments
+      })
+      -- mini.sessions never auto-creates a session; this bootstraps the first local one per directory.
+      -- Passing the configured local filename (rather than nil) is required here: nil means "currently
+      -- read session", which does not exist yet on a fresh directory with nothing loaded.
+      vim.api.nvim_create_user_command("SessionWrite", function()
+        require("mini.sessions").write(require("mini.sessions").config.file)
+      end, {})
     end,
   },
 }

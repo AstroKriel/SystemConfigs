@@ -2,6 +2,7 @@
   {
     "bindings": {
       "super-alt-n": "workspace::NewFile",
+      "super-alt-ctrl-n": "workspace::NewWindow",
       "super-alt-space": "workspace::ActivateLastPane",
       "super-alt-[": "workspace::ToggleLeftDock",
       "super-alt-]": "workspace::ToggleRightDock",
@@ -19,7 +20,7 @@
       "super-alt-ctrl-f": "workspace::NewSearch",
       "super-alt-ctrl-m": "project_panel::CollapseAllEntries",
       "super-alt-ctrl-;": "workspace::NewTerminal",
-      "super-alt-ctrl-.": "zed::OpenSettings",
+      "super-alt-,": "zed::OpenSettings",
       "super-alt-ctrl-k": "zed::OpenKeymap",
       "super-alt-ctrl-/": "projects::OpenRemote",
     },

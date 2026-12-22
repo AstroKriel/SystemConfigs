@@ -7,9 +7,9 @@
       "super-alt-k": "editor::ToggleSoftWrap",
       "super-alt-m": "editor::ToggleMinimap",
       "super-alt-u": "editor::ConvertToUpperCase",
+      "super-alt-shift-u": "editor::ConvertToLowerCase",
       "super-alt-up": "editor::AddSelectionAbove",
       "super-alt-down": "editor::AddSelectionBelow",
-      "super-alt-ctrl-u": "editor::ConvertToLowerCase",
       "super-alt-ctrl-up": "editor::MoveLineUp",
       "super-alt-ctrl-down": "editor::MoveLineDown"
     }

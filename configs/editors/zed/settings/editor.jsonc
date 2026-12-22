@@ -20,6 +20,7 @@
     "calt": false
   },
   "show_whitespaces": "all",
+  "soft_wrap": "editor_width",
   "inlay_hints": {
     "enabled": true,
     "show_type_hints": true
