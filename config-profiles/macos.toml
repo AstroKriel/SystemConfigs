@@ -17,5 +17,5 @@ tools = [
 ]
 
 extras = [
-  "macos/disable-navigation-keys.dict",
+  "pc/macos/disable-navigation-keys.dict",
 ]
