@@ -5,6 +5,9 @@
 ##
 
 ## stdlib
+import dataclasses
+import shlex
+
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +26,7 @@ from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import install_packages
 from system_configs.config_pipeline import link_record
 from system_configs.config_pipeline import load_system_profile
 from system_configs.config_pipeline import machine_paths
@@ -326,17 +330,36 @@ def _show_what_is_left_out(
         )
 
 
-def _show_installs_and_steps(
+def _show_installs(
+    *,
+    install_actions: tuple[setup_plan.PlannedAction, ...],
+) -> None:
+    """List what is missing, with the exact commands that would install it."""
+    installs_are_planned = len(install_actions) > 0
+    if not installs_are_planned:
+        return
+    cmds_by_name: dict[str, str] = {}
+    for cmd_parts in install_packages.get_prepare_cmds(install_actions=install_actions):
+        cmds_by_name["first"] = shlex.join(cmd_parts)
+    for action in install_actions:
+        if action.install is not None:
+            cmd_parts = install_packages.get_install_cmd(planned_install=action.install)
+            cmds_by_name[action.subject] = shlex.join(cmd_parts)
+    manage_log.log_note(
+        f"{len(install_actions)} packages are missing; these commands install them",
+        items=cmds_by_name,
+    )
+
+
+def _show_setup_steps(
     *,
     plan: setup_plan.SetupPlan,
 ) -> None:
     for action in plan.actions:
-        if action.kind is setup_plan.ActionKind.INSTALL:
-            manage_log.log_note(f"`{action.subject}`: not installed")
-        elif action.setup_step is not None:
+        if action.setup_step is not None:
             joined_arguments = " ".join(action.setup_step.arguments.values())
             manage_log.log_note(
-                f"`{action.subject}`: setup step, which can't be checked yet: "
+                f"`{action.subject}`: setup step, which is not checked or run yet: "
                 f"{action.setup_step.kind.value} {joined_arguments}",
             )
 
@@ -392,6 +415,45 @@ def _apply_differences(
             compared_link=compared_link,
             record_path=paths.link_record_path,
         )
+
+
+def _ask_and_install(
+    *,
+    install_actions: tuple[setup_plan.PlannedAction, ...],
+    selected_configs: config_inventory.SelectedConfigs,
+) -> tuple[str, ...] | None:
+    """Install after a yes, and return the names that failed; `None` when the answer is no."""
+    installs_are_planned = len(install_actions) > 0
+    if not installs_are_planned:
+        return ()
+    _show_installs(install_actions=install_actions)
+    is_dry_run = manage_cli.get_built_in_params().dry_run
+    if is_dry_run:
+        is_confirmed = True
+    else:
+        is_confirmed = manage_log.ask(
+            f"install these {len(install_actions)} packages, then link the configs?",
+            input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
+        )
+    if not is_confirmed:
+        return None
+    return install_packages.install_packages(
+        install_actions=install_actions,
+        selected_configs=selected_configs,
+    )
+
+
+def _leave_out_configs(
+    *,
+    plan: setup_plan.SetupPlan,
+    config_names: tuple[config_inventory.ConfigName, ...],
+) -> setup_plan.SetupPlan:
+    """Return the plan without any action on `config_names`, which count as skipped instead."""
+    return dataclasses.replace(
+        plan,
+        actions=tuple(_action for _action in plan.actions if _action.config_name not in config_names),
+        skipped_configs=(*plan.skipped_configs, *config_names),
+    )
 
 
 def _log_applied(
@@ -480,7 +542,9 @@ def check() -> None:
         inventory=inventory,
         paths=paths,
     )
-    _show_installs_and_steps(plan=plan)
+    install_actions = install_packages.get_install_actions(plan=plan)
+    _show_installs(install_actions=install_actions)
+    _show_setup_steps(plan=plan)
     _show_differences(differences=differences)
     _show_what_is_left_out(
         plan=plan,
@@ -488,7 +552,6 @@ def check() -> None:
         selected_configs=selected_configs,
         paths=paths,
     )
-    num_installs = len([_action for _action in plan.actions if _action.kind is setup_plan.ActionKind.INSTALL])
     manage_log.log_outcome(
         "checked this machine; nothing was changed",
         status=manage_log.OutcomeStatus.SUCCESS,
@@ -498,7 +561,7 @@ def check() -> None:
             "links to make": len(differences.links_to_make),
             "links to remove": len(differences.links_to_remove),
             "files to generate": len(differences.outdated_files),
-            "packages to install": num_installs,
+            "packages to install": len(install_actions),
         },
     )
 
@@ -508,8 +571,6 @@ def apply(
     links_only: bool,
 ) -> None:
     manage_log.log_task("bringing this machine in line with its profile")
-    if not links_only:
-        raise NotImplementedError("installs and setup steps are not built yet; use `--links-only`.")
     paths = machine_paths.find_machine_paths(repo_dir=project_dirs.SOURCES.root)
     _ensure_changes_are_allowed(paths=paths)
     inventory = _load_inventory()
@@ -522,8 +583,36 @@ def apply(
         selected_configs=selected_configs,
         state=detect_system_state.detect_system_state(configs=selected_configs.configs),
         profile=profile,
-        links_only=True,
+        links_only=links_only,
     )
+    ## this finds every problem with the links, so that nothing is installed if there is one.
+    _find_differences(
+        plan=plan,
+        planned_names=_get_planned_names(
+            plan=plan,
+            selected_configs=selected_configs,
+        ),
+        inventory=inventory,
+        paths=paths,
+    )
+    failed_names = _ask_and_install(
+        install_actions=install_packages.get_install_actions(plan=plan),
+        selected_configs=selected_configs,
+    )
+    if failed_names is None:
+        manage_log.log_outcome(
+            "nothing was changed; use `--links-only` to link without installing",
+            status=manage_log.OutcomeStatus.SKIPPED,
+        )
+        return
+    plan = _leave_out_configs(
+        plan=plan,
+        config_names=install_packages.find_blocked_configs(
+            failed_names=failed_names,
+            selected_configs=selected_configs,
+        ),
+    )
+    ## an install may have put files where the links go, so this looks again.
     differences = _find_differences(
         plan=plan,
         planned_names=_get_planned_names(
@@ -543,10 +632,15 @@ def apply(
         selected_configs=selected_configs,
         paths=paths,
     )
+    _show_setup_steps(plan=plan)
     _log_applied(
         differences=differences,
         paths=paths,
     )
+    an_install_failed = len(failed_names) > 0
+    if an_install_failed:
+        joined_names = ", ".join(f"`{_name}`" for _name in failed_names)
+        raise RuntimeError(f"these could not be installed, so what needs them was not linked: {joined_names}.")
 
 
 def link(
@@ -661,12 +755,12 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
             cmds=[
                 manage_cli.Command(
                     name="apply",
-                    description="link every config in the profile",
+                    description="install what is missing, after asking, then link every config in the profile",
                     fn=apply,
                     args=[
                         cmd_args.FlagArgument(
                             long_arg_name="links-only",
-                            description="only make links; required until installs are built",
+                            description="link every config without installing anything",
                         ),
                     ],
                 ),
@@ -699,7 +793,7 @@ def main() -> None:
         manage_cli.run_cli(command_line_tool=COMMAND_LINE_TOOL)
     except config_problems.ConfigProblemsError as error:
         manage_log.exit_with_error(f"nothing was changed; {error}")
-    except (FileNotFoundError, NotImplementedError, RuntimeError, ValueError) as error:
+    except (FileNotFoundError, RuntimeError, ValueError) as error:
         manage_log.exit_with_error(str(error))
 
 

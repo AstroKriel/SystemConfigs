@@ -41,15 +41,11 @@ class _InstallChoices:
     - `option_by_name`:
         `None` for a config that needs no install, since its program is there or it has none.
 
-    - `package_managers_to_set_up`:
-        Maps a config to the missing package manager that it needs first.
-
     - `skipped_configs`:
         Configs whose program is missing on a machine where nothing is installed.
     """
 
     option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption | None]
-    package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager]
     skipped_configs: tuple[config_inventory.ConfigName, ...]
     problems: tuple[str, ...]
 
@@ -88,6 +84,23 @@ def build_setup_plan(
         ),
         *install_choices.problems,
     ]
+    installs_are_planned = (not links_only) and (NO_INSTALLS_PLATFORM_TAG not in profile.platform_tags)
+    if installs_are_planned:
+        missing_packages_by_config = _find_missing_packages(
+            config_names=tuple(install_choices.option_by_name),
+            selected_configs=selected_configs,
+            state=state,
+        )
+        problems.extend(
+            _find_package_manager_problems(
+                missing_packages_by_config=missing_packages_by_config,
+                install_choices=install_choices,
+                state=state,
+                profile=profile,
+            ),
+        )
+    else:
+        missing_packages_by_config = {}
     dependencies_by_name = _get_dependencies(
         selected_configs=selected_configs,
         install_choices=install_choices,
@@ -104,6 +117,8 @@ def build_setup_plan(
         ordered_names=ordered_names,
         selected_configs=selected_configs,
         install_choices=install_choices,
+        missing_packages_by_config=missing_packages_by_config,
+        state=state,
         profile=profile,
         links_only=links_only,
     )
@@ -173,12 +188,11 @@ def _choose_install_options(
     """
     Choose an install option for every config that needs one.
 
-    A program that is missing and can't be installed is a problem, except on HPC machines, where
-    nothing is ever installed and the config is skipped.
+    A program that is missing and has no package for this system is a problem, except on HPC machines,
+    where nothing is ever installed and the config is skipped.
     """
     option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption | None] = {}
     skipped_configs: list[config_inventory.ConfigName] = []
-    package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager] = {}
     problems: list[str] = []
     installs_are_managed_by_others = NO_INSTALLS_PLATFORM_TAG in profile.platform_tags
     for config in selected_configs.configs:
@@ -209,37 +223,21 @@ def _choose_install_options(
         if installs_are_managed_by_others:
             skipped_configs.append(config.config_name)
             continue
+        ## a package manager that is not here loses to one that is, so this also covers every other option.
         package_manager = choose_install_option.get_package_manager(install_option=install_option)
-        availability = choose_install_option.get_availability(
-            package_manager=package_manager,
-            state=state,
-            profile=profile,
-        )
-        if availability is choose_install_option.Availability.MISSING:
-            problems.append(_describe_missing_package_manager(config=config))
+        known_package_managers = {
+            *state.package_managers,
+            *package_managers.get_candidate_package_managers(platform_tags=state.platform_tags),
+        }
+        if package_manager not in known_package_managers:
+            problems.append(f"`{config.config_name}` is not installed, and has no package for this system.")
             continue
-        if (package_manager is not None) and (availability is choose_install_option.Availability.NEEDS_SETUP):
-            package_managers_to_set_up[config.config_name] = package_manager
         option_by_name[config.config_name] = install_option
     return _InstallChoices(
         option_by_name=option_by_name,
-        package_managers_to_set_up=package_managers_to_set_up,
         skipped_configs=tuple(skipped_configs),
         problems=tuple(problems),
     )
-
-
-def _describe_missing_package_manager(
-    *,
-    config: config_inventory.Config,
-) -> str:
-    package_manager_names: list[str] = []
-    for install_option in config.manifest.install_options:
-        package_manager = choose_install_option.get_package_manager(install_option=install_option)
-        if package_manager is not None:
-            package_manager_names.append(f"`{package_manager}`")
-    joined_names = ", ".join(package_manager_names)
-    return f"`{config.config_name}` is not installed, and needs a package manager that is not here: {joined_names}."
 
 
 def _describe_missing_option(
@@ -265,22 +263,100 @@ def _get_dependencies(
     install_choices: _InstallChoices,
 ) -> dict[config_inventory.ConfigName, set[config_inventory.ConfigName]]:
     """
-    Return what each config has to wait for: its dependencies, and a package manager to set up.
+    Return the other configs that each config has to wait for.
 
     A dependency that can't be installed is left out, since it is already reported as a problem.
     """
     dependencies_by_name: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]] = {}
     for config_name in install_choices.option_by_name:
-        dependencies = {
+        dependencies_by_name[config_name] = {
             _dependency
             for _dependency in selected_configs[config_name].manifest.dependencies
             if _dependency in install_choices.option_by_name
         }
-        package_manager = install_choices.package_managers_to_set_up.get(config_name)
-        if package_manager is not None:
-            dependencies.add(package_manager)
-        dependencies_by_name[config_name] = dependencies
     return dependencies_by_name
+
+
+##
+## === PACKAGES WITHOUT A CONFIG
+##
+
+
+def _find_missing_packages(
+    *,
+    config_names: tuple[config_inventory.ConfigName, ...],
+    selected_configs: config_inventory.SelectedConfigs,
+    state: system_state.SystemState,
+) -> dict[config_inventory.ConfigName, tuple[str, ...]]:
+    """Return the dependencies of each config that are packages, not configs, and are not installed."""
+    missing_packages_by_config: dict[config_inventory.ConfigName, tuple[str, ...]] = {}
+    for config_name in config_names:
+        dependencies = selected_configs[config_name].manifest.dependencies
+        missing_packages_by_config[config_name] = tuple(
+            _dependency for _dependency in sorted(dependencies)
+            if (_dependency not in selected_configs) and (_dependency not in state.installed_packages)
+        )
+    return missing_packages_by_config
+
+
+def _get_main_package_manager(
+    *,
+    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
+) -> package_managers.PackageManager | None:
+    """
+    Return what installs a package that has no config, such as `pacman` on Arch.
+
+    It may be missing from this machine. `None` means that this system has no known package manager.
+    """
+    candidates = (
+        *state.package_managers,
+        *package_managers.get_candidate_package_managers(platform_tags=state.platform_tags),
+    )
+    for package_manager in candidates:
+        if package_manager not in profile.exclude_package_managers:
+            return package_manager
+    return None
+
+
+def _find_package_manager_problems(
+    *,
+    missing_packages_by_config: dict[config_inventory.ConfigName, tuple[str, ...]],
+    install_choices: _InstallChoices,
+    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
+) -> tuple[str, ...]:
+    """Return one problem for each package manager that is needed but not here, saying how to get it."""
+    needed_by: dict[package_managers.PackageManager, list[str]] = {}
+    for package_manager in profile.package_managers:
+        needed_by.setdefault(package_manager, []).append("the profile")
+    for config_name, install_option in install_choices.option_by_name.items():
+        if install_option is not None:
+            package_manager = choose_install_option.get_package_manager(install_option=install_option)
+            if package_manager is not None:
+                needed_by.setdefault(package_manager, []).append(f"`{config_name}`")
+    problems: list[str] = []
+    main_package_manager = _get_main_package_manager(
+        state=state,
+        profile=profile,
+    )
+    for config_name, packages in missing_packages_by_config.items():
+        for package in packages:
+            if main_package_manager is None:
+                problems.append(f"`{config_name}` needs `{package}`, which has no package for this system.")
+            else:
+                needed_by.setdefault(main_package_manager, []).append(f"`{package}`")
+    for package_manager, names in needed_by.items():
+        if package_manager not in state.package_managers:
+            joined_names = ", ".join(sorted(set(names)))
+            setup_help = package_managers.SETUP_HELP_BY_PACKAGE_MANAGER.get(
+                package_manager,
+                "this tool does not know that package manager",
+            )
+            problems.append(
+                f"package manager is not installed: `{package_manager}`; {setup_help}; needed by {joined_names}.",
+            )
+    return tuple(problems)
 
 
 ##
@@ -293,6 +369,8 @@ def _plan_actions(
     ordered_names: tuple[config_inventory.ConfigName, ...],
     selected_configs: config_inventory.SelectedConfigs,
     install_choices: _InstallChoices,
+    missing_packages_by_config: dict[config_inventory.ConfigName, tuple[str, ...]],
+    state: system_state.SystemState,
     profile: system_profile.SystemProfile,
     links_only: bool,
 ) -> tuple[setup_plan.PlannedAction, ...]:
@@ -304,29 +382,31 @@ def _plan_actions(
     """
     actions: list[setup_plan.PlannedAction] = []
     planned_packages: set[str] = set()
+    main_package_manager = _get_main_package_manager(
+        state=state,
+        profile=profile,
+    )
     for config_name in ordered_names:
         config = selected_configs[config_name]
-        manifest = config.manifest
-        if links_only or (NO_INSTALLS_PLATFORM_TAG in profile.platform_tags):
-            packages: set[str] = set()
-        else:
-            packages = {_dependency for _dependency in manifest.dependencies if _dependency not in selected_configs}
-        for package in sorted(packages - planned_packages):
-            actions.append(
-                setup_plan.PlannedAction(
+        for package in missing_packages_by_config.get(config_name, ()):
+            if (main_package_manager is not None) and (package not in planned_packages):
+                planned_packages.add(package)
+                action = setup_plan.PlannedAction(
                     kind=setup_plan.ActionKind.INSTALL,
-                    package=package,
-                ),
+                    install=setup_plan.PlannedInstall(
+                        package_manager=main_package_manager,
+                        package=package,
+                    ),
+                )
+                actions.append(action)
+        planned_install = _plan_install(install_option=install_choices.option_by_name[config_name])
+        if planned_install is not None:
+            action = setup_plan.PlannedAction(
+                kind=setup_plan.ActionKind.INSTALL,
+                config_name=config_name,
+                install=planned_install,
             )
-        planned_packages.update(packages)
-        install_option = install_choices.option_by_name[config_name]
-        if install_option is not None:
-            actions.append(
-                setup_plan.PlannedAction(
-                    kind=setup_plan.ActionKind.INSTALL,
-                    config_name=config_name,
-                ),
-            )
+            actions.append(action)
         actions.extend(
             plan_files(
                 config=config,
@@ -348,6 +428,21 @@ def _plan_actions(
             ),
         )
     return tuple(actions)
+
+
+def _plan_install(
+    *,
+    install_option: config_manifest.InstallOption | None,
+) -> setup_plan.PlannedInstall | None:
+    if install_option is None:
+        return None
+    package_manager = choose_install_option.get_package_manager(install_option=install_option)
+    if (package_manager is None) or (install_option.package is None):
+        return None
+    return setup_plan.PlannedInstall(
+        package_manager=package_manager,
+        package=install_option.package,
+    )
 
 
 def plan_files(

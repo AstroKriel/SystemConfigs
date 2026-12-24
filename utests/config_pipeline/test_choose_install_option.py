@@ -134,24 +134,6 @@ class TestChooseInstallOption_Order(unittest.TestCase):
         )
         self.assertEqual(package_manager, "pacman")
 
-    def test_package_manager_to_set_up_beats_missing_one(
-        self,
-    ) -> None:
-        package_manager = _choose_package_manager(
-            install_options=(
-                _make_package_option(
-                    package_manager="aur",
-                    package="tmux",
-                ),
-                _make_package_option(
-                    package_manager="brew",
-                    package="tmux",
-                ),
-            ),
-            profile=system_profile.SystemProfile(package_managers=("brew",)),
-        )
-        self.assertEqual(package_manager, "brew")
-
     def test_preferring_an_unlisted_package_manager_changes_nothing(
         self,
     ) -> None:

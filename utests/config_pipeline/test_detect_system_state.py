@@ -7,6 +7,8 @@
 ## stdlib
 import unittest
 
+from unittest import mock
+
 ## local
 from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import system_state
@@ -165,6 +167,33 @@ class TestDetectSystemState_InstalledConfigs(unittest.TestCase):
             expected=False,
             detect_text="",
         )
+
+
+class TestDetectSystemState_InstalledPackages(unittest.TestCase):
+
+    def test_output_of_each_package_manager_is_understood(
+        self,
+    ) -> None:
+        ## `lua` is installed, `xdotool` was removed or never there.
+        output_by_package_manager = {
+            "pacman": "xdotool\n",
+            "apt": "installed lua\nconfig-files xdotool\n",
+            "brew": "lua 5.4.8\n",
+        }
+        for package_manager, output in output_by_package_manager.items():
+            with (
+                self.subTest(package_manager=package_manager),
+                mock.patch.object(
+                    detect_system_state,
+                    "_query_packages",
+                    return_value=output,
+                ),
+            ):
+                installed_packages = detect_system_state._find_installed_packages(
+                    packages=("lua", "xdotool"),
+                    present_package_managers=(package_manager,),
+                )
+                self.assertEqual(installed_packages, ("lua",))
 
 
 class TestDetectSystemState_ThisMachine(unittest.TestCase):

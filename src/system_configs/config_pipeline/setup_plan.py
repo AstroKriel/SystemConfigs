@@ -10,6 +10,7 @@ from enum import Enum
 
 ## local
 from system_configs.config_pipeline import config_manifest
+from system_configs.config_pipeline import package_managers
 
 ##
 ## === DATA TYPES
@@ -28,6 +29,14 @@ class ActionKind(str, Enum):
 
 
 @dataclass(frozen=True)
+class PlannedInstall:
+    """A package to install, under the name its package manager uses."""
+
+    package_manager: package_managers.PackageManager
+    package: str
+
+
+@dataclass(frozen=True)
 class PlannedLink:
     """A link or copy to make; `source_path` is relative to the repo."""
 
@@ -41,11 +50,14 @@ class PlannedAction:
     """
     One entry in the setup plan.
 
-    It acts on a config, or installs a package that is not a config of its own; exactly one of
-    `config_name` and `package` is set.
-
     Fields
     ---
+    - `config_name`:
+        `None` only for the install of a package that is not a config of its own.
+
+    - `install`:
+        Set for an install, and only then.
+
     - `link`:
         Set for a link or a copy, and only then.
 
@@ -58,7 +70,7 @@ class PlannedAction:
 
     kind: ActionKind
     config_name: str | None = None
-    package: str | None = None
+    install: PlannedInstall | None = None
     link: PlannedLink | None = None
     generated_file: config_manifest.GeneratedFile | None = None
     setup_step: config_manifest.SetupStep | None = None
@@ -66,10 +78,13 @@ class PlannedAction:
     def __post_init__(
         self,
     ) -> None:
-        if (self.config_name is None) == (self.package is None):
-            raise ValueError("exactly one of `config_name` and `package` must be set.")
-        if (self.package is not None) and (self.kind is not ActionKind.INSTALL):
-            raise ValueError(f"`package` only goes with an install; got `{self.kind.value}`.")
+        if (self.config_name is None) and (self.kind is not ActionKind.INSTALL):
+            raise ValueError(f"`config_name` must be set for an action of kind `{self.kind.value}`.")
+        self._ensure_detail_matches_kind(
+            detail=self.install,
+            kinds=(ActionKind.INSTALL,),
+            param_name="install",
+        )
         self._ensure_detail_matches_kind(
             detail=self.link,
             kinds=(ActionKind.LINK, ActionKind.COPY),
@@ -105,8 +120,10 @@ class PlannedAction:
         """The name of the config or package that the action is about."""
         if self.config_name is not None:
             return self.config_name
+        elif self.install is not None:
+            return self.install.package
         else:
-            return str(self.package)
+            raise ValueError("an action must have a config or a package.")
 
 
 @dataclass(frozen=True)

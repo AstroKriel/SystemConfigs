@@ -27,7 +27,6 @@ class InstallKind(str, Enum):
     """An install option that is not a package."""
 
     CONFIG_ONLY = "config-only"
-    SCRIPT = "script"
 
 
 class LinkMode(str, Enum):

@@ -78,7 +78,7 @@ def _get_profile_names(
         for _config in inventory.configs
         for _link in _config.manifest.links
     }
-    profile_names = {*profile.tools, *profile.editors, *profile.package_managers}
+    profile_names = {*profile.tools, *profile.editors}
     for extra in profile.extras:
         extra_path = _get_extra_path(extra=extra)
         profile_names.add(names_by_linked_path.get(extra_path, extra))
