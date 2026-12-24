@@ -5,12 +5,12 @@
 ##
 
 ## local
-from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import system_profile
 
 ##
-## === FILTER
+## === SELECT
 ##
 
 
@@ -20,132 +20,93 @@ def select_configs(
     profile: system_profile.SystemProfile,
 ) -> config_inventory.SelectedConfigs:
     """
-    Restrict the registry to the profile's subscriptions plus their config
-    `dependencies`-closure (`FIL`).
+    Pick the configs in the profile, plus the configs they depend on.
 
-    Pure and host-free (`FIL-7`): consults no host state and raises only the
-    host-free faults `SubscriptionError` (`FIL-2`) and `AlternativesError`
-    (`FIL-4`), gathered and reported together (`ov#4`). Bare-package `dependencies`
-    are recorded on their config, never pulled in as members (`FIL-3`). Each
-    subscribed alternatives member's unsubscribed sibling is recorded on
-    `SelectedConfigs.configs_to_unlink`, for `build_setup_plan` to emit as
-    derived teardown (`FIL-4`, `ov#15`).
+    Raises every problem together: names that are not in the inventory, and alternatives that were
+    chosen at the same time. A dependency that is not in the inventory is a plain package, so it
+    is not a problem and stays on the manifest that names it.
     """
-    subscriptions = profile.subscriptions
-    collected_errors: list[config_problems.ConfigPipelineError] = []
-    unknown_keys = tuple(key for key in subscriptions if key not in inventory)
-    if unknown_keys:
-        collected_errors.append(
-            config_problems.SubscriptionError(
-                unknown_keys=unknown_keys,
-            )
-        )
-    known_keys = tuple(key for key in subscriptions if key in inventory)
-    collected_errors.extend(
-        _find_alternatives_errors(
-            subscribed=known_keys,
-            inventory=inventory,
-        )
-    )
-    if collected_errors:
-        raise config_problems.AggregatedConfigError(
-            errors=tuple(collected_errors),
-        )
-    member_keys = _compute_needs_closure(
-        subscribed=subscriptions,
+    listed_names = tuple(_name for _name in profile.config_names if _name in inventory)
+    unknown_names = tuple(_name for _name in profile.config_names if _name not in inventory)
+    problems = _find_clashing_alternatives(
+        listed_names=listed_names,
         inventory=inventory,
     )
-    entries = tuple(
-        sorted(
-            ((key, inventory[key]) for key in member_keys),
-            key=lambda item: item[0],
-        )
+    unknown_names_were_found = len(unknown_names) > 0
+    if unknown_names_were_found:
+        joined_names = ", ".join(f"`{_name}`" for _name in unknown_names)
+        problems.insert(0, f"configs in the profile were not found: {joined_names}.")
+    problems_were_found = len(problems) > 0
+    if problems_were_found:
+        raise config_problems.ConfigProblemsError(problems=tuple(problems))
+    selected_names = _add_dependencies(
+        listed_names=listed_names,
+        inventory=inventory,
     )
-    configs_to_unlink = _find_configs_to_unlink(
-        subscribed=known_keys,
+    configs_to_unlink = _get_unchosen_alternatives(
+        listed_names=listed_names,
         inventory=inventory,
     )
     return config_inventory.SelectedConfigs(
-        entries=entries,
+        configs=tuple(inventory[_name] for _name in sorted(selected_names)),
         configs_to_unlink=configs_to_unlink,
     )
 
 
-##
-## === CLOSURE AND CHOICE GROUPS
-##
-
-
-def _compute_needs_closure(
+def _add_dependencies(
     *,
-    subscribed: tuple[config_inventory.ConfigName, ...],
+    listed_names: tuple[config_inventory.ConfigName, ...],
     inventory: config_inventory.ConfigInventory,
 ) -> set[config_inventory.ConfigName]:
-    """
-    Grow the subscribed set by following `dependencies` edges that are themselves
-    configs, recursively (`FIL-3`).
-
-    A `dependencies` target absent from the registry is a bare package: it stays
-    recorded on the config's `ConfigManifest` and is not added as a member.
-    """
-    members: set[config_inventory.ConfigName] = set()
-    pending = list(subscribed)
-    while pending:
-        key = pending.pop()
-        if key in members:
-            continue
-        members.add(key)
-        for need in inventory[key].dependencies:
-            if need in inventory and need not in members:
-                pending.append(need)
-    return members
+    """Return the listed names and every config they depend on, directly or through another config."""
+    selected_names: set[config_inventory.ConfigName] = set()
+    pending_names = list(listed_names)
+    while pending_names:
+        config_name = pending_names.pop()
+        if config_name not in selected_names:
+            selected_names.add(config_name)
+            dependencies = inventory[config_name].manifest.dependencies
+            pending_names.extend(_dependency for _dependency in dependencies if _dependency in inventory)
+    return selected_names
 
 
-def _find_configs_to_unlink(
+##
+## === ALTERNATIVES
+##
+
+
+def _find_clashing_alternatives(
     *,
-    subscribed: tuple[config_inventory.ConfigName, ...],
+    listed_names: tuple[config_inventory.ConfigName, ...],
+    inventory: config_inventory.ConfigInventory,
+) -> list[str]:
+    """Return a problem for each set of alternatives that has more than one config in the profile."""
+    names_by_alternatives: dict[str, list[config_inventory.ConfigName]] = {}
+    for config_name in listed_names:
+        alternatives = inventory[config_name].manifest.alternatives
+        if alternatives is not None:
+            names_by_alternatives.setdefault(alternatives, []).append(config_name)
+    problems: list[str] = []
+    for alternatives, config_names in sorted(names_by_alternatives.items()):
+        names_clash = len(config_names) > 1
+        if names_clash:
+            joined_names = ", ".join(f"`{_name}`" for _name in sorted(config_names))
+            problems.append(f"only one of the `{alternatives}` alternatives can be used; got {joined_names}.")
+    return problems
+
+
+def _get_unchosen_alternatives(
+    *,
+    listed_names: tuple[config_inventory.ConfigName, ...],
     inventory: config_inventory.ConfigInventory,
 ) -> tuple[config_inventory.ConfigName, ...]:
-    """
-    Find each subscribed alternatives member's unsubscribed sibling(s) in the
-    same `alternatives`, for `build_setup_plan` to emit as derived teardown (`FIL-4`).
-
-    Runs after `_find_alternatives_errors` passes, so at most one subscribed
-    key per group is assumed; every other config sharing that group is a
-    teardown target.
-    """
-    subscribed_group_by_key = {
-        key: inventory[key].alternatives for key in subscribed if inventory[key].alternatives is not None
-    }
-    subscribed_groups = set(subscribed_group_by_key.values())
-    if not subscribed_groups:
-        return ()
-    configs_to_unlink = {
-        key
-        for key, manifest in inventory.as_map().items()
-        if manifest.alternatives in subscribed_groups and key not in subscribed_group_by_key
-    }
-    return tuple(sorted(configs_to_unlink))
-
-
-def _find_alternatives_errors(
-    *,
-    subscribed: tuple[config_inventory.ConfigName, ...],
-    inventory: config_inventory.ConfigInventory,
-) -> tuple[config_problems.AlternativesError, ...]:
-    """Report each choice `alternatives` with more than one subscribed member (`FIL-4`)."""
-    members_by_group: dict[str, list[config_inventory.ConfigName]] = {}
-    for key in subscribed:
-        group = inventory[key].alternatives
-        if group is not None:
-            members_by_group.setdefault(group, []).append(key)
+    """Return the configs that are alternatives to one in the profile, sorted."""
+    chosen_alternatives = {inventory[_name].manifest.alternatives for _name in listed_names}
+    chosen_alternatives.discard(None)
     return tuple(
-        config_problems.AlternativesError(
-            group=group,
-            members=tuple(sorted(members)),
-        )
-        for group, members in sorted(members_by_group.items())
-        if len(members) > 1
+        _config.config_name
+        for _config in inventory.configs
+        if (_config.manifest.alternatives in chosen_alternatives) and (_config.config_name not in listed_names)
     )
 
 

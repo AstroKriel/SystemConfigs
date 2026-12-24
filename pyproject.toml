@@ -21,12 +21,12 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["utests"]
 
 [tool.basedpyright]
-include = ["setup_routine.py", "scripts", "src/system_configs"]
-extraPaths = ["src"]
+include = ["setup_routine.py", "scripts", "src/system_configs", "utests"]
+extraPaths = ["src", "."]
 
 ## --- rules to enforce
 reportMissingImports = true
@@ -37,4 +37,5 @@ reportExplicitAny = "none"
 reportAny = "none"
 reportImplicitStringConcatenation = "none"  # valid style for long error messages
 reportImplicitOverride = "none"
+reportPrivateUsage = "none"  # tests check private helpers directly
 reportUnusedCallResult = "none"  # setup helpers and argparse builders are called for side effects

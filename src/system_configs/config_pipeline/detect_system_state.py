@@ -8,6 +8,7 @@
 import os
 import platform
 import shutil
+
 from collections.abc import Callable
 from pathlib import Path
 
@@ -16,37 +17,34 @@ from system_configs.config_pipeline import package_managers
 from system_configs.config_pipeline import system_state
 
 ##
+## === CONSTANTS
+##
+
+OS_RELEASE_PATH: Path = Path("/etc/os-release")
+
+##
 ## === DETECT
 ##
 
 
 def detect_system_state(
     *,
-    os_release_path: Path | None = None,
+    os_release_path: Path = OS_RELEASE_PATH,
 ) -> system_state.SystemState:
     """
-    Probe the real host for its platform tag and present managers.
+    Find out what this machine is and which package managers it has.
 
-    The one impure pipeline stage (`overview.md` "Pipeline architecture",
-    stage 2): every other stage is pure and takes a `SystemState` by
-    injection instead. The actual OS-fact gathering (`platform.system()`,
-    `/etc/os-release`, `$XDG_SESSION_TYPE`, `shutil.which`) is kept to this
-    function and its direct calls; the decision logic each delegates to
-    (`_detect_platform_tags`, `_detect_package_managers`) is pure and
-    injectable, so it is unit-testable without a matching host.
+    This is the only stage that looks at the machine; the others are given the `SystemState`.
     """
-    platform_tags = _detect_platform_tags(
+    platform_tags = _get_platform_tags(
         system_name=platform.system(),
-        os_release=_read_os_release(
-            os_release_path=os_release_path if os_release_path is not None else Path("/etc/os-release"),
-        ),
+        os_release=_load_os_release(os_release_path=os_release_path),
         session_type=os.environ.get("XDG_SESSION_TYPE"),
     )
-    present_package_managers = _detect_package_managers(
-        candidates=package_managers.get_candidate_package_managers(
-            platform_tags=platform_tags,
-        ),
-        which_fn=shutil.which,
+    candidates = package_managers.get_candidate_package_managers(platform_tags=platform_tags)
+    present_package_managers = _get_present_package_managers(
+        candidates=candidates,
+        find_program_fn=shutil.which,
     )
     return system_state.SystemState(
         platform_tags=platform_tags,
@@ -54,55 +52,52 @@ def detect_system_state(
     )
 
 
-def _detect_platform_tags(
+def _get_platform_tags(
     *,
     system_name: str,
     os_release: dict[str, str] | None,
     session_type: str | None,
 ) -> tuple[str, ...]:
-    """
-    Pure given the raw facts a real probe collects; unit-testable without a
-    matching host.
-
-    Only the two platforms this repo's `package_managers` currently has an
-    opinion on (`"arch-x11"`, `"macos"`) are recognised; an unrecognised
-    combination yields no tags, which resolves like any other unrecognised
-    platform (`AVN-4`/`AVN-5` hard-stop on anything gated by `when.platform_tag`).
-    """
+    """Return the platform tags for these facts; only Arch on X11 and macOS are known so far."""
+    if os_release is None:
+        distribution = None
+    else:
+        distribution = os_release.get("ID")
     if system_name == "Darwin":
         return ("macos",)
-    if system_name == "Linux" and os_release is not None:
-        if os_release.get("ID") == "arch" and session_type == "x11":
-            return ("arch-x11",)
-    return ()
+    elif (system_name == "Linux") and (distribution == "arch") and (session_type == "x11"):
+        return ("arch-x11",)
+    else:
+        return ()
 
 
-def _detect_package_managers(
+def _get_present_package_managers(
     *,
     candidates: tuple[str, ...],
-    which_fn: Callable[[str], str | None],
+    find_program_fn: Callable[[str], str | None],
 ) -> tuple[str, ...]:
-    """A candidate manager is present iff its `package_managers.CMD_BY_PACKAGE_MANAGER` resolves on `$PATH`."""
-    return tuple(
-        manager
-        for manager in candidates
-        if which_fn(package_managers.CMD_BY_PACKAGE_MANAGER.get(manager, manager)) is not None
-    )
+    present_package_managers: list[str] = []
+    for package_manager in candidates:
+        package_manager_cmd = package_managers.CMD_BY_PACKAGE_MANAGER.get(package_manager, package_manager)
+        program_path = find_program_fn(package_manager_cmd)
+        if program_path is not None:
+            present_package_managers.append(package_manager)
+    return tuple(present_package_managers)
 
 
-def _read_os_release(
+def _load_os_release(
     *,
     os_release_path: Path,
 ) -> dict[str, str] | None:
-    """A minimal `KEY=value` parser for `/etc/os-release`; `None` when the file is absent (non-Linux hosts)."""
-    if not os_release_path.is_file():
+    """Read the `KEY=value` lines of `/etc/os-release`; `None` when there is no such file, as on macOS."""
+    file_exists = os_release_path.is_file()
+    if not file_exists:
         return None
     fields: dict[str, str] = {}
     for line in os_release_path.read_text().splitlines():
-        if "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        fields[key.strip()] = value.strip().strip('"')
+        if "=" in line:
+            key, _, value = line.partition("=")
+            fields[key.strip()] = value.strip().strip('"')
     return fields
 
 

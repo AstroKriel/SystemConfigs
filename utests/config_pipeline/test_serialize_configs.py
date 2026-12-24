@@ -5,14 +5,12 @@
 ##
 
 ## stdlib
-import tempfile
 import unittest
-from pathlib import Path
 
 ## local
 from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import serialize_configs
+from utests.config_pipeline import make_configs
 
 ##
 ## === FIXTURES
@@ -39,14 +37,13 @@ when = { package_manager = "pacman" }
 package = "conky"
 """
 
-## the canonical serialisation of a minimal one-config inventory, keys sorted.
-## pins the on-disk lock format so a change to it is a deliberate, visible diff.
-GOLDEN_MINIMAL = """{
+## the exact text of a dump, so that any change to the format shows up in a diff.
+EXPECTED_DUMP = """{
   "tmux": {
     "alternatives": null,
     "dependencies": [],
     "detect": null,
-    "installs": [
+    "install_options": [
       {
         "kind": null,
         "package": "tmux",
@@ -69,52 +66,23 @@ when = { package_manager = "pacman" }
 package = "tmux"
 """
 
-
-def _make_inventory(
-    *,
-    test_case: unittest.TestCase,
-    manifests: dict[str, str],
-) -> config_inventory.ConfigInventory:
-    """Build a `ConfigInventory` by parsing each `{key: toml_body}` into a manifest."""
-    temporary_dir = tempfile.TemporaryDirectory()
-    test_case.addCleanup(temporary_dir.cleanup)
-    root = Path(temporary_dir.name)
-    entries: list[tuple[str, config_manifest.ConfigManifest]] = []
-    for key, body in sorted(manifests.items()):
-        config_dir = root / key
-        config_dir.mkdir()
-        (config_dir / config_manifest.MANIFEST_FILENAME).write_text(body)
-        entries.append(
-            (
-                key,
-                config_manifest.load_config_manifest(
-                    config_dir=config_dir,
-                ),
-            )
-        )
-    return config_inventory.ConfigInventory(
-        entries=tuple(entries),
-    )
-
-
 ##
 ## === TEST SUITE
 ##
 
 
-class TestSerialize_RoundTrip(unittest.TestCase):
+class TestSerializeConfigs_RoundTrip(unittest.TestCase):
 
     def test_inventory_round_trips(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={"tmux": TMUX, "conky": CONKY},
         )
         restored = serialize_configs.load_inventory(
             text=serialize_configs.dump_inventory(inventory=inventory),
         )
-        ## `FUL-7`: `load(dump(r)) == r`.
         self.assertEqual(
             restored,
             inventory,
@@ -122,46 +90,45 @@ class TestSerialize_RoundTrip(unittest.TestCase):
 
     def test_selected_configs_round_trips(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={"tmux": TMUX, "conky": CONKY},
         )
-        filtered = config_inventory.SelectedConfigs(entries=inventory.entries)
+        selected_configs = config_inventory.SelectedConfigs(configs=inventory.configs)
         restored = serialize_configs.load_selected_configs(
-            text=serialize_configs.dump_selected_configs(inventory=filtered),
+            text=serialize_configs.dump_selected_configs(selected_configs=selected_configs),
         )
         self.assertEqual(
             restored,
-            filtered,
+            selected_configs,
         )
 
-    def test_selected_configs_teardown_round_trips(
+    def test_configs_to_unlink_round_trip(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX},
+            manifest_texts={"tmux": TMUX},
         )
-        ## `FIL-4`: `_configs_to_unlink` is part of the artefact, not a side channel.
-        filtered = config_inventory.SelectedConfigs(
-            entries=inventory.entries,
+        selected_configs = config_inventory.SelectedConfigs(
+            configs=inventory.configs,
             configs_to_unlink=("shell-bash",),
         )
         restored = serialize_configs.load_selected_configs(
-            text=serialize_configs.dump_selected_configs(inventory=filtered),
+            text=serialize_configs.dump_selected_configs(selected_configs=selected_configs),
         )
         self.assertEqual(
             restored,
-            filtered,
+            selected_configs,
         )
 
-    def test_inventory_dump_omits_teardown_key(
+    def test_inventory_dump_has_no_configs_to_unlink(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX},
+            manifest_texts={"tmux": TMUX},
         )
         self.assertNotIn(
             "_configs_to_unlink",
@@ -169,42 +136,40 @@ class TestSerialize_RoundTrip(unittest.TestCase):
         )
 
 
-class TestSerialize_Canonical(unittest.TestCase):
+class TestSerializeConfigs_Format(unittest.TestCase):
 
-    def test_minimal_matches_golden(
+    def test_dump_matches_expected_text(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": MINIMAL},
+            manifest_texts={"tmux": MINIMAL},
         )
         self.assertEqual(
             serialize_configs.dump_inventory(inventory=inventory),
-            GOLDEN_MINIMAL,
+            EXPECTED_DUMP,
         )
 
     def test_dump_is_stable(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={"tmux": TMUX, "conky": CONKY},
         )
-        ## `FUL-3`: identical input yields byte-identical output.
         self.assertEqual(
             serialize_configs.dump_inventory(inventory=inventory),
             serialize_configs.dump_inventory(inventory=inventory),
         )
 
-    def test_top_level_keys_are_sorted(
+    def test_configs_are_sorted_by_name(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={"tmux": TMUX, "conky": CONKY},
         )
         text = serialize_configs.dump_inventory(inventory=inventory)
-        ## `conky` sorts before `tmux` in the serialised document.
         self.assertLess(
             text.index('"conky"'),
             text.index('"tmux"'),

@@ -8,24 +8,22 @@
 from dataclasses import dataclass
 
 ##
-## === TYPES
+## === DATA TYPES
 ##
 
 
 @dataclass(frozen=True)
 class SystemState:
     """
-    The detected fact a host presents to `build_setup_plan`: platform tags and
-    present package managers (`ov#13`).
+    What was found on this machine.
 
-    `platform_tags` carries compound platform keys (`"arch-x11"`, `"macos"`,
-    `"fedora"`), matched against `ConfigManifest` `when.platform_tag` and looked up in
-    `package_managers.CANDIDATES_BY_PLATFORM_TAG`; not the legacy profile's
-    generic tag list (`"linux"`, `"x11"`, ...).
+    Fields
+    ---
+    - `platform_tags`:
+        Words for what the machine is, such as `arch-x11`; matched against `when.platform_tag`.
 
-    Always hand-constructed in tests, never probed (`config_plan.md`
-    "Isolation"). The impure host probe that builds one for real belongs to
-    `detect_system_state.py`, not yet written.
+    - `package_managers`:
+        The package managers that are installed.
     """
 
     platform_tags: tuple[str, ...]

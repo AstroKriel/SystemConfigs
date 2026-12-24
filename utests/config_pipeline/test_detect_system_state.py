@@ -16,111 +16,125 @@ from system_configs.config_pipeline import system_state
 ##
 
 
-class TestDetectSystem_PlatformTags(unittest.TestCase):
+class TestDetectSystemState_PlatformTags(unittest.TestCase):
+
+    def _ensure_platform_tags_are(
+        self,
+        *,
+        expected: tuple[str, ...],
+        system_name: str,
+        os_release: dict[str, str] | None,
+        session_type: str | None,
+    ) -> None:
+        platform_tags = detect_system_state._get_platform_tags(
+            system_name=system_name,
+            os_release=os_release,
+            session_type=session_type,
+        )
+        self.assertEqual(platform_tags, expected)
 
     def test_darwin_is_macos(
         self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_platform_tags(system_name="Darwin", os_release=None, session_type=None),
-            ("macos",),
+    ) -> None:
+        self._ensure_platform_tags_are(
+            expected=("macos",),
+            system_name="Darwin",
+            os_release=None,
+            session_type=None,
         )
 
-    def test_arch_x11_recognised(
+    def test_arch_on_x11_is_known(
         self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_platform_tags(
-                system_name="Linux",
-                os_release={"ID": "arch"},
-                session_type="x11",
-            ),
-            ("arch-x11",),
+    ) -> None:
+        self._ensure_platform_tags_are(
+            expected=("arch-x11",),
+            system_name="Linux",
+            os_release={"ID": "arch"},
+            session_type="x11",
         )
 
-    def test_arch_wayland_not_recognised(
+    def test_arch_on_wayland_is_not_known(
         self,
-    ):
-        ## only `arch-x11` is in `package_managers` today; a session type this
-        ## map has no opinion on yields no tag, not a guess.
-        self.assertEqual(
-            detect_system_state._detect_platform_tags(
-                system_name="Linux",
-                os_release={"ID": "arch"},
-                session_type="wayland",
-            ),
-            (),
+    ) -> None:
+        self._ensure_platform_tags_are(
+            expected=(),
+            system_name="Linux",
+            os_release={"ID": "arch"},
+            session_type="wayland",
         )
 
-    def test_unknown_linux_distro_not_recognised(
+    def test_other_linux_is_not_known(
         self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_platform_tags(
-                system_name="Linux",
-                os_release={"ID": "ubuntu"},
-                session_type="x11",
-            ),
-            (),
+    ) -> None:
+        self._ensure_platform_tags_are(
+            expected=(),
+            system_name="Linux",
+            os_release={"ID": "ubuntu"},
+            session_type="x11",
         )
 
-    def test_no_os_release_on_linux_not_recognised(
+    def test_linux_without_os_release_is_not_known(
         self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_platform_tags(system_name="Linux", os_release=None, session_type="x11"),
-            (),
+    ) -> None:
+        self._ensure_platform_tags_are(
+            expected=(),
+            system_name="Linux",
+            os_release=None,
+            session_type="x11",
         )
 
 
-class TestDetectSystem_PresentManagers(unittest.TestCase):
+class TestDetectSystemState_PackageManagers(unittest.TestCase):
 
-    def test_present_candidates_kept_in_order(
+    def test_present_candidates_keep_their_order(
         self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_package_managers(
-                candidates=("pacman", "aur", "cargo"),
-                which_fn=lambda command: "/usr/bin/x" if command in {"pacman", "cargo"} else None,
-            ),
-            ("pacman", "cargo"),
+    ) -> None:
+        program_paths = {
+            "pacman": "/usr/bin/pacman",
+            "cargo": "/usr/bin/cargo",
+        }
+        present_package_managers = detect_system_state._get_present_package_managers(
+            candidates=("pacman", "aur", "cargo"),
+            find_program_fn=program_paths.get,
         )
+        self.assertEqual(present_package_managers, ("pacman", "cargo"))
 
-    def test_aur_checked_via_its_manager_check_command(
+    def test_aur_is_found_through_paru(
         self,
-    ):
-        ## `aur` has no binary of its own; `CMD_BY_PACKAGE_MANAGER` maps it to
-        ## `paru` (this repo's AUR helper), not the literal string `"aur"`.
-        seen: list[str] = []
+    ) -> None:
+        checked_cmds: list[str] = []
 
-        def which_fn(
-            command: str,
+        def find_program(
+            cmd: str,
         ) -> str | None:
-            seen.append(command)
-            return "/usr/bin/paru" if command == "paru" else None
+            checked_cmds.append(cmd)
+            return "/usr/bin/paru"
 
-        result = detect_system_state._detect_package_managers(candidates=("aur",), which_fn=which_fn)
-        self.assertEqual(result, ("aur",))
-        self.assertEqual(seen, ["paru"])
-
-    def test_no_candidates_yields_no_managers(
-        self,
-    ):
-        self.assertEqual(
-            detect_system_state._detect_package_managers(candidates=(), which_fn=lambda command: "/usr/bin/x"),
-            (),
+        present_package_managers = detect_system_state._get_present_package_managers(
+            candidates=("aur",),
+            find_program_fn=find_program,
         )
+        self.assertEqual(present_package_managers, ("aur",))
+        self.assertEqual(checked_cmds, ["paru"])
 
-
-class TestDetectSystem_Smoke(unittest.TestCase):
-
-    def test_detect_system_runs_without_error(
+    def test_no_candidates_gives_none(
         self,
-    ):
-        ## impure and host-dependent; only asserts it runs and returns the
-        ## right shape, never a specific value (`config_plan.md` "Isolation").
-        result = detect_system_state.detect_system_state()
-        self.assertIsInstance(result, system_state.SystemState)
+    ) -> None:
+        present_package_managers = detect_system_state._get_present_package_managers(
+            candidates=(),
+            find_program_fn=lambda _cmd: "/usr/bin/x",
+        )
+        self.assertEqual(present_package_managers, ())
+
+
+class TestDetectSystemState_ThisMachine(unittest.TestCase):
+
+    def test_runs_on_any_machine(
+        self,
+    ) -> None:
+        ## the result depends on the machine, so only its type is checked.
+        state = detect_system_state.detect_system_state()
+        self.assertIsInstance(state, system_state.SystemState)
 
 
 ##

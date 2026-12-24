@@ -6,47 +6,63 @@
 
 ## stdlib
 from dataclasses import dataclass
+from enum import Enum
 
 ##
-## === CONSTANTS
+## === DATA TYPES
 ##
 
-## `PLN-1`. `render` and `post-hook` have no schema support yet
-## (`config_manifest.py` parses only `install` and `link`); `build_setup_plan`
-## never emits them today, but the kind set is declared in full so a future
-## schema addition does not also need a `setup_plan.py` change.
-ACTION_KINDS = ("install", "generate", "link", "copy", "setup-step", "unlink")
 
-##
-## === TYPES
-##
+class ActionKind(str, Enum):
+    """
+    What an action does.
+
+    `GENERATE` and `SETUP_STEP` are never planned yet, since a manifest can't describe them.
+    """
+
+    INSTALL = "install"
+    GENERATE = "generate"
+    LINK = "link"
+    COPY = "copy"
+    SETUP_STEP = "setup-step"
+    UNLINK = "unlink"
 
 
 @dataclass(frozen=True)
 class PlannedAction:
     """
-    One ordered `setup_plan` action (`PLN-1`).
+    One entry in the setup plan.
 
-    Exactly one of `config_name` or `package` is set: a bare-package `install` step
-    carries `package` (`DEP-2`); every other step, including a config `install`,
-    is config-scoped and carries `config_name`.
+    It acts on a config, or installs a package that is not a config of its own; exactly one of
+    `config_name` and `package` is set.
     """
 
-    kind: str
-    config_name: str | None
-    package: str | None
+    kind: ActionKind
+    config_name: str | None = None
+    package: str | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if (self.config_name is None) == (self.package is None):
+            raise ValueError("exactly one of `config_name` and `package` must be set.")
+        if (self.package is not None) and (self.kind is not ActionKind.INSTALL):
+            raise ValueError(f"`package` only goes with an install; got `{self.kind.value}`.")
+
+    @property
+    def subject(
+        self,
+    ) -> str:
+        """The name of the config or package that the action is about."""
+        if self.config_name is not None:
+            return self.config_name
+        else:
+            return str(self.package)
 
 
 @dataclass(frozen=True)
 class SetupPlan:
-    """
-    The flat, ordered, host-resolved action sequence `build_setup_plan` produces
-    (`PLN`); the third and final pipeline artefact (`ov#19`, "no third
-    artefact" other than this and the config inventory).
-
-    Deterministic (`PLN-4`, `PLN-5`): identical `(selected_configs,
-    system_state, profile)` inputs yield byte-identical `actions`.
-    """
+    """The ordered actions that would bring this machine in line with its profile."""
 
     actions: tuple[PlannedAction, ...]
 

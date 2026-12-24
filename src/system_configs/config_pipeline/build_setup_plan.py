@@ -4,17 +4,40 @@
 ## === DEPENDENCIES
 ##
 
+## stdlib
+from dataclasses import dataclass
+
 ## local
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import choose_install_option
 from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import order_configs
+from system_configs.config_pipeline import package_managers
+from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import system_state
 
 ##
-## === RESOLVE
+## === DATA TYPES
+##
+
+
+@dataclass(frozen=True)
+class _InstallChoices:
+    """
+    How each config will be installed.
+
+    `package_managers_to_set_up` maps a config to the missing package manager that it needs first.
+    """
+
+    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption]
+    package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager]
+    problems: tuple[str, ...]
+
+
+##
+## === BUILD
 ##
 
 
@@ -25,365 +48,181 @@ def build_setup_plan(
     profile: system_profile.SystemProfile,
 ) -> setup_plan.SetupPlan:
     """
-    Turn a filtered config registry into an ordered, host-resolved
-    `setup_plan`, or raise an aggregated `ResolutionError` (`PLN-6`): every
-    hard-stop cause is collected and reported together, never a partial
-    plan. Pure (`PLN-5`): no host access; `state` is always injected.
+    Work out the actions that would set this machine up, in order.
+
+    Raises every problem together, and never returns part of a plan. The same inputs always give the
+    same plan.
     """
-    chosen, manager_deps, causes = _resolve_install_options(
+    install_choices = _choose_install_options(
         selected_configs=selected_configs,
         state=state,
         profile=profile,
     )
-    config_dependencies = _build_config_dependencies(
+    problems = list(install_choices.problems)
+    dependencies_by_name = _get_dependencies(
         selected_configs=selected_configs,
-        chosen=chosen,
-        manager_deps=manager_deps,
+        install_choices=install_choices,
     )
-    order, cycle_cause = _topological_order(
-        config_dependencies=config_dependencies,
-    )
-    if cycle_cause is not None:
-        causes.append(cycle_cause)
-    if causes:
-        raise config_problems.ResolutionError(
-            causes=tuple(sorted(causes)),
-        )
-    actions = _emit_actions(
-        order=order,
+    try:
+        ordered_names = order_configs.order_configs(dependencies_by_name=dependencies_by_name)
+    except config_problems.ConfigProblemsError as error:
+        problems.extend(error.problems)
+        ordered_names = ()
+    problems_were_found = len(problems) > 0
+    if problems_were_found:
+        raise config_problems.ConfigProblemsError(problems=tuple(sorted(problems)))
+    actions = _plan_actions(
+        ordered_names=ordered_names,
         selected_configs=selected_configs,
-        chosen=chosen,
+        install_choices=install_choices,
         state=state,
     )
-    return setup_plan.SetupPlan(
-        actions=actions,
-    )
+    return setup_plan.SetupPlan(actions=actions)
 
 
 ##
-## === AVENUE SELECTION, AVN
+## === INSTALL OPTIONS AND DEPENDENCIES
 ##
 
 
-def _select_install_option(
-    *,
-    installs: tuple[config_manifest.InstallOption, ...],
-    state: system_state.SystemState,
-    profile: system_profile.SystemProfile,
-) -> config_manifest.InstallOption | None:
-    """
-    Choose the install option to use, following the `ov#5` precedence ladder
-    (`AVN-1`): capability, then the manifest set (binding), then
-    `prefer_package_managers`, then manifest order, then the global default
-    ranking.
-
-    Returns `None` when no install option survives platform (`AVN-4`) or
-    `exclude_package_managers` (`AVN-2`) filtering; that is the `AVN-5` hard-stop
-    cause. An install option whose manager is merely absent (not excluded, not
-    off-platform) is still returned: `MGR-1`/`MGR-2` decide whether that is
-    a bootstrap or a hard-stop, so capability must never be the sole reason
-    a subscribed config loses every install_option (`AVN-6` "size one" would
-    otherwise be unreachable whenever that one install option's manager is absent,
-    which is exactly the case `MGR-2`'s bootstrap example depends on).
-    """
-    on_platform = tuple(
-        install for install in installs if _platform_allows(when=install.when, platform_tags=state.platform_tags)
-    )
-    not_excluded = tuple(
-        install
-        for install in on_platform
-        if install.when is None or install.when.package_manager is None or install.when.package_manager not in profile.exclude_package_managers
-    )
-    if not not_excluded:
-        return None
-    return _rank_install_options(
-        installs=not_excluded,
-        state=state,
-        profile=profile,
-    )[0]
-
-
-def _rank_install_options(
-    *,
-    installs: tuple[config_manifest.InstallOption, ...],
-    state: system_state.SystemState,
-    profile: system_profile.SystemProfile,
-) -> tuple[config_manifest.InstallOption, ...]:
-    """
-    Order a non-empty, already platform- and exclude-filtered install option set by
-    the remaining three ladder actions.
-
-    Capability (action 1) is a soft preference, not elimination, ranked in
-    three tiers (`_capability_tier`): present or manager-less, then
-    absent-but-subscribed (bootstrappable by `MGR-2`), then
-    absent-and-unsubscribed (a dead end at `MGR-3`). Ranking by tier, rather
-    than filtering down to the best tier first, means an install_option is never
-    dropped outright; the top-ranked entry after sorting is `_select_install_option`'s
-    choice, per its docstring. `prefer_package_managers` (action 3) reorders within a
-    tier, inert when its target is absent (`AVN-3`). Config-manifest order
-    (action 4) is preserved as the stable sort's tie-break; the global default
-    ranking (action 5) never actually distinguishes two entries once action 4 has
-    run, since list order is already total, but is folded in for
-    completeness with `ov#16`.
-    """
-
-    def sort_key(
-        install: config_manifest.InstallOption,
-    ) -> tuple[int, int, int, int]:
-        manager = install.when.package_manager if install.when is not None else None
-        tier = _capability_tier(
-            manager=manager,
-            state=state,
-            profile=profile,
-        )
-        preferred = manager is not None and manager in profile.prefer_package_managers
-        prefer_rank = profile.prefer_package_managers.index(manager) if preferred and manager is not None else len(profile.prefer_package_managers)
-        global_rank = (
-            package_managers.DEFAULT_RANKING.index(manager)
-            if manager is not None and manager in package_managers.DEFAULT_RANKING
-            else len(package_managers.DEFAULT_RANKING)
-        )
-        return (tier, 0 if preferred else 1, prefer_rank, global_rank)
-
-    ## Python's sort is stable, so equal keys keep `installs`'s incoming
-    ## order, which is manifest order (action 4's tie-break).
-    return tuple(sorted(installs, key=sort_key))
-
-
-def _capability_tier(
-    *,
-    manager: str | None,
-    state: system_state.SystemState,
-    profile: system_profile.SystemProfile,
-) -> int:
-    """
-    Rank an install option's manager by usability: present, manager-less, or a base
-    manager (0, `MGR-4`: `pacman`/`dnf`/`apt` are assumed present, never
-    bootstrapped), absent but subscribed for bootstrap (1, `MGR-2`), absent
-    and unsubscribed (2, a dead end at `MGR-3`).
-
-    Distinguishing tiers 1 and 2 is why capability is ranked per install option
-    rather than filtered to one present/absent split: with two absent-manager
-    install options, only one of them subscribed, picking the unsubscribed one would
-    hard-stop even though the subscribed one would have resolved.
-    """
-    if manager is None or manager in state.package_managers or manager in package_managers.SYSTEM_PACKAGE_MANAGERS:
-        return 0
-    if manager in profile.package_managers:
-        return 1
-    return 2
-
-
-def _platform_allows(
-    *,
-    when: config_manifest.When | None,
-    platform_tags: tuple[str, ...],
-) -> bool:
-    """A missing `when` or `when.platform_tag` is universal; otherwise the tag must match (`AVN-4`)."""
-    if when is None or when.platform_tag is None:
-        return True
-    return when.platform_tag in platform_tags
-
-
-def _no_avenue_cause(
-    *,
-    key: config_inventory.ConfigName,
-    installs: tuple[config_manifest.InstallOption, ...],
-) -> str:
-    """
-    Format the `AVN-5` hard-stop cause for a config with no surviving
-    install_option.
-
-    Platform mismatch is the only case the manifest's own examples give a
-    wording for (`PLN-6`'s `zathura` example): list the platforms its
-    install options would have resolved on. Any other reason (every install option's manager
-    excluded) has no worked wording to match, so it falls back to a generic
-    reason.
-    """
-    platforms = sorted(
-        {install.when.platform_tag for install in installs if install.when is not None and install.when.platform_tag is not None}
-    )
-    if platforms:
-        return f"{key}: only available on [{', '.join(platforms)}]"
-    return f"{key}: no available install install option"
-
-
-##
-## === DEPENDENCY AND MANAGER RESOLUTION, DEP AND MGR
-##
-
-
-def _resolve_install_options(
+def _choose_install_options(
     *,
     selected_configs: config_inventory.SelectedConfigs,
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
-) -> tuple[
-    dict[config_inventory.ConfigName, config_manifest.InstallOption],
-    dict[config_inventory.ConfigName, set[config_inventory.ConfigName]],
-    list[str],
-]:
-    """
-    Choose an install option for every filtered config (`AVN`) and derive the
-    implicit manager-bootstrap dependency edges (`MGR-2`).
-
-    A config that fails install option selection (`AVN-5`) or needs an absent,
-    unsubscribed manager (`MGR-3`) contributes a cause and is left out of
-    the returned install option map; a dependent naming it in `dependencies` simply drops
-    that edge (`_build_config_dependencies`) rather than raising a second,
-    cascading cause. `config_plan.md` has no worked example for cascading
-    failure, so this is the documented, conservative reading.
-    """
-    chosen: dict[config_inventory.ConfigName, config_manifest.InstallOption] = {}
-    manager_deps: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]] = {}
-    causes: list[str] = []
-    for key in selected_configs.keys():
-        manifest = selected_configs[key]
-        install_option = _select_install_option(
-            installs=manifest.installs,
+) -> _InstallChoices:
+    """Choose an install option for every config; one that can't be installed becomes a problem instead."""
+    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption] = {}
+    package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager] = {}
+    problems: list[str] = []
+    for config in selected_configs.configs:
+        install_option = choose_install_option.choose_install_option(
+            install_options=config.manifest.install_options,
             state=state,
             profile=profile,
         )
         if install_option is None:
-            causes.append(
-                _no_avenue_cause(
-                    key=key,
-                    installs=manifest.installs,
-                )
+            problems.append(_describe_missing_option(config=config))
+            continue
+        package_manager = choose_install_option.get_package_manager(install_option=install_option)
+        availability = choose_install_option.get_availability(
+            package_manager=package_manager,
+            state=state,
+            profile=profile,
+        )
+        if availability is choose_install_option.Availability.MISSING:
+            problems.append(
+                f"`{config.config_name}` needs `{package_manager}`, which is not installed and not in the profile."
             )
             continue
-        manager = install_option.when.package_manager if install_option.when is not None else None
-        if manager is not None:
-            tier = _capability_tier(
-                manager=manager,
-                state=state,
-                profile=profile,
-            )
-            if tier == 2:
-                causes.append(f"{key}: needs {manager}; absent and not subscribed")
-                continue
-            if tier == 1:
-                manager_deps[key] = {manager}
-        chosen[key] = install_option
-    return chosen, manager_deps, causes
+        if (package_manager is not None) and (availability is choose_install_option.Availability.NEEDS_SETUP):
+            package_managers_to_set_up[config.config_name] = package_manager
+        option_by_name[config.config_name] = install_option
+    return _InstallChoices(
+        option_by_name=option_by_name,
+        package_managers_to_set_up=package_managers_to_set_up,
+        problems=tuple(problems),
+    )
 
 
-def _build_config_dependencies(
+def _describe_missing_option(
+    *,
+    config: config_inventory.Config,
+) -> str:
+    """Say why a config has no install option: the platforms it is limited to, when that is known."""
+    platform_tags: set[str] = set()
+    for install_option in config.manifest.install_options:
+        if (install_option.when is not None) and (install_option.when.platform_tag is not None):
+            platform_tags.add(install_option.when.platform_tag)
+    platform_tags_are_known = len(platform_tags) > 0
+    if platform_tags_are_known:
+        joined_tags = ", ".join(f"`{_tag}`" for _tag in sorted(platform_tags))
+        return f"`{config.config_name}` is only available on {joined_tags}."
+    else:
+        return f"`{config.config_name}` has no install option for this machine."
+
+
+def _get_dependencies(
     *,
     selected_configs: config_inventory.SelectedConfigs,
-    chosen: dict[config_inventory.ConfigName, config_manifest.InstallOption],
-    manager_deps: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]],
+    install_choices: _InstallChoices,
 ) -> dict[config_inventory.ConfigName, set[config_inventory.ConfigName]]:
     """
-    Concept-only `dependencies` edges (`DEP-1`, `DEP-3`) plus the implicit manager
-    edges (`MGR-2`, `MGR-5`), restricted to configs that resolved an
-    install option; an edge naming a config that failed resolution is dropped, not
-    treated as a cycle (see `_resolve_install_options`).
-    """
-    graph: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]] = {}
-    for key in chosen:
-        manifest = selected_configs[key]
-        needs = {need for need in manifest.dependencies if need in chosen}
-        needs |= manager_deps.get(key, set())
-        graph[key] = needs
-    return graph
+    Return what each config has to wait for: its dependencies, and a package manager to set up.
 
-
-def _topological_order(
-    *,
-    config_dependencies: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]],
-) -> tuple[tuple[config_inventory.ConfigName, ...], str | None]:
+    A dependency that can't be installed is left out, since it is already reported as a problem.
     """
-    Kahn's algorithm, deterministic via an alphabetical tie-break among
-    configs with no remaining unresolved need (`DEP-1`, `PLN-4`). Whatever
-    is left once nothing is ready is a dependency cycle (`DEP-4`).
-    """
-    remaining = {key: set(needs) for key, needs in config_dependencies.items()}
-    order: list[config_inventory.ConfigName] = []
-    while remaining:
-        ready = sorted(key for key, needs in remaining.items() if not needs)
-        if not ready:
-            cycle_members = ", ".join(sorted(remaining))
-            return tuple(order), f"dependency cycle among: {cycle_members}"
-        for key in ready:
-            del remaining[key]
-        order.extend(ready)
-        for needs in remaining.values():
-            needs.difference_update(ready)
-    return tuple(order), None
+    dependencies_by_name: dict[config_inventory.ConfigName, set[config_inventory.ConfigName]] = {}
+    for config_name in install_choices.option_by_name:
+        dependencies = {
+            _dependency
+            for _dependency in selected_configs[config_name].manifest.dependencies
+            if _dependency in install_choices.option_by_name
+        }
+        package_manager = install_choices.package_managers_to_set_up.get(config_name)
+        if package_manager is not None:
+            dependencies.add(package_manager)
+        dependencies_by_name[config_name] = dependencies
+    return dependencies_by_name
 
 
 ##
-## === STEP EMISSION, GRP AND PLN
+## === ACTIONS
 ##
 
 
-def _emit_actions(
+def _plan_actions(
     *,
-    order: tuple[config_inventory.ConfigName, ...],
+    ordered_names: tuple[config_inventory.ConfigName, ...],
     selected_configs: config_inventory.SelectedConfigs,
-    chosen: dict[config_inventory.ConfigName, config_manifest.InstallOption],
+    install_choices: _InstallChoices,
     state: system_state.SystemState,
 ) -> tuple[setup_plan.PlannedAction, ...]:
     """
-    Emit actions in topological order (`PLN-3`); within one config, install
-    then link or copy (`PLN-2`; `render`/`post-hook` have no schema support
-    yet, see `setup_plan.ACTION_KINDS`). A `kind = "config-only"` install option
-    emits no install action (`overview.md` "Availability"). Bare-package
-    `dependencies` (`DEP-2`) install ahead of the first config that needs them,
-    deduplicated globally so a package shared by two configs installs only
-    once.
+    Plan each config in turn: its plain packages, its own install, then its links.
 
-    alternatives teardown (`GRP-2`) is appended after every config's actions,
-    not interleaved per group: `SelectedConfigs.configs_to_unlink` carries no
-    group or "kept member" association to interleave against, so "after the
-    kept member" is read as "after everything," which matches every given
-    example (each has exactly one group) without over-claiming a precision
-    the data cannot back.
+    A package that several configs need is installed once, before the first of them. Alternatives
+    that the profile did not choose are unlinked at the end.
     """
     actions: list[setup_plan.PlannedAction] = []
-    installed_packages: set[str] = set()
-    for key in order:
-        manifest = selected_configs[key]
-        bare_packages = sorted(need for need in manifest.dependencies if need not in selected_configs)
-        for package in bare_packages:
-            if package not in installed_packages:
-                actions.append(
-                    setup_plan.PlannedAction(
-                        kind="install",
-                        config_name=None,
-                        package=package,
-                    )
-                )
-                installed_packages.add(package)
-        install_option = chosen[key]
-        if install_option.kind != "config-only":
+    planned_packages: set[str] = set()
+    for config_name in ordered_names:
+        manifest = selected_configs[config_name].manifest
+        packages = {_dependency for _dependency in manifest.dependencies if _dependency not in selected_configs}
+        for package in sorted(packages - planned_packages):
             actions.append(
                 setup_plan.PlannedAction(
-                    kind="install",
-                    config_name=key,
-                    package=None,
-                )
+                    kind=setup_plan.ActionKind.INSTALL,
+                    package=package,
+                ),
+            )
+        planned_packages.update(packages)
+        install_option = install_choices.option_by_name[config_name]
+        if install_option.kind is not config_manifest.InstallKind.CONFIG_ONLY:
+            actions.append(
+                setup_plan.PlannedAction(
+                    kind=setup_plan.ActionKind.INSTALL,
+                    config_name=config_name,
+                ),
             )
         for link in manifest.links:
-            if _platform_allows(
+            platform_matches = choose_install_option.check_platform_matches(
                 when=link.when,
                 platform_tags=state.platform_tags,
-            ):
+            )
+            if platform_matches:
                 actions.append(
                     setup_plan.PlannedAction(
-                        kind=link.mode,
-                        config_name=key,
-                        package=None,
-                    )
+                        kind=setup_plan.ActionKind(link.mode.value),
+                        config_name=config_name,
+                    ),
                 )
-    for key in selected_configs.configs_to_unlink:
+    for config_name in selected_configs.configs_to_unlink:
         actions.append(
             setup_plan.PlannedAction(
-                kind="unlink",
-                config_name=key,
-                package=None,
-            )
+                kind=setup_plan.ActionKind.UNLINK,
+                config_name=config_name,
+            ),
         )
     return tuple(actions)
 

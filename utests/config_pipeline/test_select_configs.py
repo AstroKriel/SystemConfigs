@@ -5,30 +5,28 @@
 ##
 
 ## stdlib
-import tempfile
 import unittest
-from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import select_configs
+from system_configs.config_pipeline import system_profile
+from utests.config_pipeline import make_configs
 
 ##
 ## === FIXTURES
 ##
 
-TMUX = """
+TMUX_MANIFEST = """
 name = "Tmux"
 [[install]]
 when = { package_manager = "pacman" }
 package = "tmux"
 """
 
-## `conky` needs a bare package (`lua`) and a config (`zathura`) (`FIL-3`).
-CONKY = """
+## `lua` is a plain package and `zathura` is a config.
+CONKY_MANIFEST = """
 name = "Conky"
 dependencies = ["lua", "zathura"]
 [[install]]
@@ -36,14 +34,14 @@ when = { package_manager = "pacman" }
 package = "conky"
 """
 
-ZATHURA = """
+ZATHURA_MANIFEST = """
 name = "Zathura"
 [[install]]
 when = { package_manager = "pacman" }
 package = "zathura"
 """
 
-SHELL_BASH = """
+BASH_MANIFEST = """
 name = "Bash"
 alternatives = "shell"
 [[install]]
@@ -51,7 +49,7 @@ when = { package_manager = "pacman" }
 package = "bash"
 """
 
-SHELL_ZSH = """
+ZSH_MANIFEST = """
 name = "Zsh"
 alternatives = "shell"
 [[install]]
@@ -59,240 +57,200 @@ when = { package_manager = "pacman" }
 package = "zsh"
 """
 
-
-def _make_inventory(
-    *,
-    test_case: unittest.TestCase,
-    manifests: dict[str, str],
-) -> config_inventory.ConfigInventory:
-    """Build a `ConfigInventory` by parsing each `{key: toml_body}` into a manifest."""
-    temporary_dir = tempfile.TemporaryDirectory()
-    test_case.addCleanup(temporary_dir.cleanup)
-    root = Path(temporary_dir.name)
-    entries: list[tuple[str, config_manifest.ConfigManifest]] = []
-    for key, body in sorted(manifests.items()):
-        config_dir = root / key
-        config_dir.mkdir()
-        (config_dir / config_manifest.MANIFEST_FILENAME).write_text(body)
-        entries.append(
-            (
-                key,
-                config_manifest.load_config_manifest(
-                    config_dir=config_dir,
-                ),
-            )
-        )
-    return config_inventory.ConfigInventory(
-        entries=tuple(entries),
-    )
-
-
 ##
 ## === TEST SUITE
 ##
 
 
-class TestFilter_Membership(unittest.TestCase):
+class TestSelectConfigs_Membership(unittest.TestCase):
 
-    def test_subscribed_key_kept(
+    def test_config_in_the_profile_is_selected(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX, "zathura": ZATHURA},
+            manifest_texts={"tmux": TMUX_MANIFEST, "zathura": ZATHURA_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(tools=("tmux",)),
         )
-        ## `FIL-5`: a strict subset of the full inventory.
         self.assertEqual(
-            filtered.keys(),
+            selected_configs.config_names,
             ("tmux",),
         )
 
-    def test_needs_closure_pulls_concepts_not_packages(
+    def test_dependencies_add_configs_but_not_packages(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"conky": CONKY, "zathura": ZATHURA},
+            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(extras=("conky",)),
         )
-        ## `FIL-3`: `zathura` (a config) is pulled in; `lua` (bare package) is not.
         self.assertEqual(
-            filtered.keys(),
+            selected_configs.config_names,
             ("conky", "zathura"),
         )
 
-    def test_relationships_preserved(
+    def test_dependencies_stay_on_the_manifest(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"conky": CONKY, "zathura": ZATHURA},
+            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(extras=("conky",)),
         )
-        ## `FIL-5`: `dependencies` survives on the subset, bare package included.
         self.assertEqual(
-            filtered["conky"].dependencies,
+            selected_configs["conky"].manifest.dependencies,
             ("lua", "zathura"),
         )
 
-    def test_single_group_member_ok(
+    def test_one_alternative_is_allowed(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"shell-bash": SHELL_BASH, "shell-zsh": SHELL_ZSH},
+            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(shell=("shell-zsh",)),
         )
         self.assertEqual(
-            filtered.keys(),
+            selected_configs.config_names,
             ("shell-zsh",),
         )
 
 
-class TestFilter_Teardown(unittest.TestCase):
+class TestSelectConfigs_Alternatives(unittest.TestCase):
 
-    def test_unsubscribed_sibling_recorded_for_teardown(
+    def test_unchosen_alternative_is_unlinked(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"shell-bash": SHELL_BASH, "shell-zsh": SHELL_ZSH},
+            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(shell=("shell-zsh",)),
         )
-        ## `FIL-4`: `shell-bash` is recorded, not a member.
         self.assertEqual(
-            filtered.configs_to_unlink,
+            selected_configs.configs_to_unlink,
             ("shell-bash",),
         )
         self.assertNotIn(
             "shell-bash",
-            filtered.keys(),
+            selected_configs.config_names,
         )
 
-    def test_no_group_subscribed_yields_no_teardown(
+    def test_nothing_is_unlinked_without_alternatives(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX},
+            manifest_texts={"tmux": TMUX_MANIFEST},
         )
-        filtered = select_configs.select_configs(
+        selected_configs = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(tools=("tmux",)),
         )
         self.assertEqual(
-            filtered.configs_to_unlink,
+            selected_configs.configs_to_unlink,
             (),
         )
 
 
-class TestFilter_Properties(unittest.TestCase):
+class TestSelectConfigs_Repeatable(unittest.TestCase):
 
-    def test_filter_is_deterministic(
+    def test_same_inputs_give_the_same_selection(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"conky": CONKY, "zathura": ZATHURA},
+            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
         )
         profile = system_profile.SystemProfile(extras=("conky",))
-        first = select_configs.select_configs(
+        first_selection = select_configs.select_configs(
             inventory=inventory,
             profile=profile,
         )
-        second = select_configs.select_configs(
+        second_selection = select_configs.select_configs(
             inventory=inventory,
             profile=profile,
         )
-        ## `FIL-6`: pure and deterministic given `(inventory, profile)`.
         self.assertEqual(
-            first,
-            second,
+            first_selection,
+            second_selection,
         )
 
-    def test_filter_is_idempotent(
+    def test_selecting_a_selection_changes_nothing(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"conky": CONKY, "zathura": ZATHURA},
+            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
         )
-        once = select_configs.select_configs(
+        first_selection = select_configs.select_configs(
             inventory=inventory,
             profile=system_profile.SystemProfile(extras=("conky",)),
         )
-        ## re-filtering the result (subscribing all its keys) yields the same set.
-        again_full = config_inventory.ConfigInventory(entries=once.entries)
-        again = select_configs.select_configs(
-            inventory=again_full,
-            profile=system_profile.SystemProfile(extras=once.keys()),
+        selected_inventory = config_inventory.ConfigInventory(configs=first_selection.configs)
+        second_selection = select_configs.select_configs(
+            inventory=selected_inventory,
+            profile=system_profile.SystemProfile(extras=first_selection.config_names),
         )
         self.assertEqual(
-            once.entries,
-            again.entries,
+            first_selection.configs,
+            second_selection.configs,
         )
 
 
-class TestFilter_Errors(unittest.TestCase):
+class TestSelectConfigs_Problems(unittest.TestCase):
 
-    def test_unknown_subscription_raises(
+    def test_unknown_name_is_a_problem(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"tmux": TMUX},
+            manifest_texts={"tmux": TMUX_MANIFEST},
         )
         with self.assertRaises(
-            config_problems.AggregatedConfigError,
+            config_problems.ConfigProblemsError,
         ) as caught:
             select_configs.select_configs(
                 inventory=inventory,
                 profile=system_profile.SystemProfile(tools=("nope",)),
             )
-        ## `FIL-2`: absent subscriptions surface as a typed `SubscriptionError`.
-        self.assertTrue(
-            any(
-                isinstance(error, config_problems.SubscriptionError)
-                for error in caught.exception.errors
-            ),
+        self.assertEqual(
+            caught.exception.problems,
+            ("configs in the profile were not found: `nope`.",),
         )
 
-    def test_alternatives_collision_raises(
+    def test_two_alternatives_are_a_problem(
         self,
-    ):
-        inventory = _make_inventory(
+    ) -> None:
+        inventory = make_configs.make_inventory(
             test_case=self,
-            manifests={"shell-bash": SHELL_BASH, "shell-zsh": SHELL_ZSH},
+            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
         )
         with self.assertRaises(
-            config_problems.AggregatedConfigError,
+            config_problems.ConfigProblemsError,
         ) as caught:
             select_configs.select_configs(
                 inventory=inventory,
                 profile=system_profile.SystemProfile(shell=("shell-bash", "shell-zsh")),
             )
-        ## `FIL-4`: two subscribed members of one group is a `AlternativesError`.
-        self.assertTrue(
-            any(
-                isinstance(error, config_problems.AlternativesError)
-                for error in caught.exception.errors
-            ),
+        self.assertEqual(
+            caught.exception.problems,
+            ("only one of the `shell` alternatives can be used; got `shell-bash`, `shell-zsh`.",),
         )
 
 

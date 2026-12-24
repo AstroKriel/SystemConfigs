@@ -11,20 +11,28 @@ from dataclasses import dataclass
 from system_configs.config_pipeline import config_inventory
 
 ##
-## === TYPES
+## === DATA TYPES
 ##
 
 
 @dataclass(frozen=True)
 class SystemProfile:
     """
-    A profile's subscription intent (`FIL-1`): the config keys it opts into.
+    The configs one machine should have, and which package managers it may use.
 
-    The lists are grouped only for readability in the source TOML; the filter
-    unions them into one subscription set. alternatives membership is not read
-    from these lists, it comes from each `ConfigManifest.alternatives` (`FIL-4`). This is
-    the pipeline-native profile; migrating the legacy `SystemProfile` (extras
-    as file paths, scalar `shell`, no `package_managers`) is deferred (`overview.md`).
+    The config lists are only split by category to make the TOML easier to read. This is not the
+    `SystemProfile` in `load_profiles.py`, which the live scripts still use.
+
+    Fields
+    ---
+    - `package_managers`:
+        Package managers to set up if they are missing, each one a config like any other.
+
+    - `prefer_package_managers`:
+        Which to try first, in order.
+
+    - `exclude_package_managers`:
+        Which never to use.
     """
 
     tools: tuple[str, ...] = ()
@@ -32,25 +40,22 @@ class SystemProfile:
     extras: tuple[str, ...] = ()
     shell: tuple[str, ...] = ()
     package_managers: tuple[str, ...] = ()
-
-    ## install option-selection policy (`ov#13`), not subscription intent; excluded
-    ## from `subscriptions` below.
     prefer_package_managers: tuple[str, ...] = ()
     exclude_package_managers: tuple[str, ...] = ()
 
     @property
-    def subscriptions(
+    def config_names(
         self,
     ) -> tuple[config_inventory.ConfigName, ...]:
-        """Every subscribed config key, de-duplicated and sorted for determinism."""
-        merged = (
+        """Every config the profile lists, sorted, without repeats."""
+        listed_names = {
             *self.tools,
             *self.editors,
             *self.extras,
             *self.shell,
             *self.package_managers,
-        )
-        return tuple(sorted(set(merged)))
+        }
+        return tuple(sorted(listed_names))
 
 
 ## } MODULE

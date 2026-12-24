@@ -5,14 +5,15 @@
 ##
 
 ## stdlib
-import tempfile
 import unittest
+
 from pathlib import Path
 
 ## local
 from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import discover_configs
 from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import discover_configs
+from utests.config_pipeline import make_configs
 
 ##
 ## === FIXTURES
@@ -25,7 +26,7 @@ when = { package_manager = "pacman" }
 package = "tmux"
 """
 
-## config-level `dependencies` with a target that is not itself a config (`FUL-5`).
+## `lua` is a plain package, since there is no config with that name.
 CONKY = """
 name = "Conky"
 dependencies = ["lua"]
@@ -53,9 +54,7 @@ def _make_configs_root(
     A `None` body creates the config directory without a `_manifest.toml`,
     for the missing-manifest case.
     """
-    temporary_dir = tempfile.TemporaryDirectory()
-    test_case.addCleanup(temporary_dir.cleanup)
-    configs_root = Path(temporary_dir.name)
+    configs_root = make_configs.make_temporary_dir(test_case=test_case)
     for category, configs in tree.items():
         for config, body in configs.items():
             config_dir = configs_root / category / config
@@ -70,11 +69,11 @@ def _make_configs_root(
 ##
 
 
-class TestDiscover_Happy(unittest.TestCase):
+class TestDiscoverConfigs_Inventory(unittest.TestCase):
 
-    def test_two_concepts_across_groups_discovered(
+    def test_configs_in_two_categories_are_found(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -86,15 +85,14 @@ class TestDiscover_Happy(unittest.TestCase):
             configs_root=configs_root,
         )
         self.assertEqual(
-            inventory.keys(),
+            inventory.config_names,
             ("conky", "tmux"),
         )
 
-    def test_groups_override_scopes_the_scan(
+    def test_only_the_given_categories_are_searched(
         self,
-    ):
-        ## a config dir with no manifest sits under a group not passed in
-        ## `categories`; it must never be visited, or this would raise.
+    ) -> None:
+        ## `broken` has no manifest, so this would raise if `extras` were searched.
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -107,13 +105,13 @@ class TestDiscover_Happy(unittest.TestCase):
             categories=("tools",),
         )
         self.assertEqual(
-            inventory.keys(),
+            inventory.config_names,
             ("tmux",),
         )
 
-    def test_keys_are_sorted(
+    def test_names_are_sorted(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -124,13 +122,13 @@ class TestDiscover_Happy(unittest.TestCase):
             configs_root=configs_root,
         )
         self.assertEqual(
-            list(inventory.keys()),
-            sorted(inventory.keys()),
+            list(inventory.config_names),
+            sorted(inventory.config_names),
         )
 
-    def test_relationships_preserved(
+    def test_unknown_dependency_is_kept(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -140,15 +138,14 @@ class TestDiscover_Happy(unittest.TestCase):
         inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        ## `FUL-4`: `dependencies` recorded, not flattened. `FUL-5`: unknown target kept.
         self.assertEqual(
-            inventory["conky"].dependencies,
+            inventory["conky"].manifest.dependencies,
             ("lua",),
         )
 
-    def test_discovery_is_deterministic(
+    def test_same_folders_give_the_same_inventory(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -162,15 +159,14 @@ class TestDiscover_Happy(unittest.TestCase):
         second = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        ## `FUL-3`: same tree yields an equal inventory.
         self.assertEqual(
             first,
             second,
         )
 
-    def test_unknown_group_ignored(
+    def test_unknown_category_is_ignored(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -181,15 +177,14 @@ class TestDiscover_Happy(unittest.TestCase):
         inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        ## `FUL-1`: the group set is explicit; `randomgroup` is never scanned.
         self.assertEqual(
-            inventory.keys(),
+            inventory.config_names,
             ("tmux",),
         )
 
-    def test_missing_category_dir_is_skipped(
+    def test_missing_category_is_skipped(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -205,11 +200,11 @@ class TestDiscover_Happy(unittest.TestCase):
         )
 
 
-class TestDiscover_Errors(unittest.TestCase):
+class TestDiscoverConfigs_Problems(unittest.TestCase):
 
-    def test_duplicate_key_across_groups_raises(
+    def test_repeated_name_is_a_problem(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -218,39 +213,33 @@ class TestDiscover_Errors(unittest.TestCase):
             },
         )
         with self.assertRaises(
-            config_problems.AggregatedConfigError,
+            config_problems.ConfigProblemsError,
         ) as caught:
             discover_configs.discover_configs(
                 configs_root=configs_root,
             )
-        ## `FUL-2`: the duplicate surfaces as a typed `ConfigNameError`.
-        self.assertTrue(
-            any(
-                isinstance(error, config_problems.ConfigNameError)
-                for error in caught.exception.errors
-            ),
-        )
+        problem, = caught.exception.problems
+        self.assertIn("config name is used more than once: `fd`", problem)
 
-    def test_one_malformed_spec_fails_whole_build(
+    def test_one_bad_manifest_stops_everything(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
                 "tools": {"tmux": TMUX, "broken": BAD_WHEN_KEY},
             },
         )
-        ## `FUL-6`: no partial registry is returned; the build raises.
         with self.assertRaises(
-            config_problems.AggregatedConfigError,
+            config_problems.ConfigProblemsError,
         ):
             discover_configs.discover_configs(
                 configs_root=configs_root,
             )
 
-    def test_two_faults_both_reported(
+    def test_every_problem_is_reported_at_once(
         self,
-    ):
+    ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -259,14 +248,13 @@ class TestDiscover_Errors(unittest.TestCase):
             },
         )
         with self.assertRaises(
-            config_problems.AggregatedConfigError,
+            config_problems.ConfigProblemsError,
         ) as caught:
             discover_configs.discover_configs(
                 configs_root=configs_root,
             )
-        ## aggregation reports every fault before exiting, not just the first.
         self.assertEqual(
-            len(caught.exception.errors),
+            len(caught.exception.problems),
             2,
         )
 

@@ -5,262 +5,23 @@
 ##
 
 ## stdlib
-import tempfile
 import unittest
-from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
+from system_configs.config_pipeline import build_setup_plan
 from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import build_setup_plan
+from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import system_state
-
-##
-## === HELPERS
-##
-
-
-def _install(
-    *,
-    manager: str | None = None,
-    platform: str | None = None,
-    package: str | None = "package",
-    kind: str | None = None,
-) -> config_manifest.InstallOption:
-    when = None if manager is None and platform is None else config_manifest.When(platform_tag=platform, package_manager=manager)
-    return config_manifest.InstallOption(when=when, kind=kind, package=package)
-
-
-def planned_action(
-    *,
-    kind: str,
-    config_name: str | None = None,
-    package: str | None = None,
-) -> setup_plan.PlannedAction:
-    return setup_plan.PlannedAction(kind=kind, config_name=config_name, package=package)
-
-
-def _make_selected_configs(
-    *,
-    test_case: unittest.TestCase,
-    manifests: dict[str, str],
-    profile: system_profile.SystemProfile,
-) -> config_inventory.SelectedConfigs:
-    """Parse each `{key: toml_body}`, then filter through the real `select_configs` pipeline."""
-    temporary_dir = tempfile.TemporaryDirectory()
-    test_case.addCleanup(temporary_dir.cleanup)
-    root = Path(temporary_dir.name)
-    entries: list[tuple[str, config_manifest.ConfigManifest]] = []
-    for key, body in sorted(manifests.items()):
-        config_dir = root / key
-        config_dir.mkdir()
-        (config_dir / config_manifest.MANIFEST_FILENAME).write_text(body)
-        entries.append(
-            (
-                key,
-                config_manifest.load_config_manifest(
-                    config_dir=config_dir,
-                ),
-            )
-        )
-    inventory = config_inventory.ConfigInventory(
-        entries=tuple(entries),
-    )
-    return select_configs.select_configs(
-        inventory=inventory,
-        profile=profile,
-    )
-
-
-##
-## === TEST SUITE
-##
-
-
-class TestResolveConfig_AvenueSelection(unittest.TestCase):
-
-    def test_avn1_capability_and_prefer_package_managers(
-        self,
-    ):
-        ## the `fd` worked example in `overview.md` and `config_plan.md` AVN-1.
-        installs = (
-            _install(manager="brew", package="fd"),
-            _install(manager="pacman", package="fd"),
-            _install(manager="cargo", package="fd-find"),
-        )
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=("pacman", "cargo"),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(prefer_package_managers=("cargo",)),
-        )
-        self.assertIsNotNone(chosen)
-        assert chosen is not None
-        self.assertEqual(chosen.package, "fd-find")
-
-    def test_avn1_without_prefer_package_managers_config_manifest_order_wins(
-        self,
-    ):
-        installs = (
-            _install(manager="brew", package="fd"),
-            _install(manager="pacman", package="fd"),
-            _install(manager="cargo", package="fd-find"),
-        )
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=("pacman", "cargo"),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.package, "fd")
-        self.assertEqual(chosen.when.package_manager if chosen.when else None, "pacman")
-
-    def test_sole_absent_manager_avenue_still_selected(
-        self,
-    ):
-        ## precondition for `MGR-2`'s bootstrap example: a hard-stop here
-        ## would make that scenario unreachable.
-        installs = (_install(manager="brew", package="tmux"),)
-        state = system_state.SystemState(
-            platform_tags=("macos",),
-            package_managers=(),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.package, "tmux")
-
-    def test_absent_subscribed_manager_beats_absent_unsubscribed(
-        self,
-    ):
-        ## both `aur` and `brew` are absent; only `brew` is subscribed for
-        ## bootstrap, so it must win even though `aur` ranks first in the
-        ## manifest's own install option order.
-        installs = (
-            _install(manager="aur", package="tmux"),
-            _install(manager="brew", package="tmux"),
-        )
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=(),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(package_managers=("brew",)),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.when.package_manager if chosen.when else None, "brew")
-
-    def test_avn2_exclude_package_managers_removes_install_option(
-        self,
-    ):
-        installs = (
-            _install(manager="pacman", package="foo"),
-            _install(manager="aur", package="foo"),
-        )
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=("pacman", "aur"),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(exclude_package_managers=("pacman",)),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.when.package_manager if chosen.when else None, "aur")
-
-    def test_avn3_prefer_package_managers_inert_when_target_absent(
-        self,
-    ):
-        ## `ov#13` worked pair, case B: `prefer_package_managers` names an absent
-        ## manager; detection alone decides.
-        installs = (_install(manager="pacman", package="foo"),)
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=("pacman",),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(prefer_package_managers=("aur",)),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.when.package_manager if chosen.when else None, "pacman")
-
-    def test_avn4_platform_mismatch_excludes_install_option(
-        self,
-    ):
-        installs = (_install(platform="macos", kind="config-only", package=None),)
-        state = system_state.SystemState(
-            platform_tags=("linux",),
-            package_managers=(),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(),
-        )
-        self.assertIsNone(chosen)
-
-    def test_avn5_no_surviving_avenue_is_none(
-        self,
-    ):
-        installs = (
-            _install(platform="macos", kind="config-only", package=None),
-            _install(manager="pacman", package="foo"),
-        )
-        state = system_state.SystemState(
-            platform_tags=("linux",),
-            package_managers=(),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            profile=system_profile.SystemProfile(exclude_package_managers=("pacman",)),
-        )
-        self.assertIsNone(chosen)
-
-    def test_avn6_single_avenue_is_non_negotiable(
-        self,
-    ):
-        installs = (_install(manager="aur", package="bar"),)
-        state = system_state.SystemState(
-            platform_tags=(),
-            package_managers=(),
-        )
-        chosen = build_setup_plan._select_install_option(
-            installs=installs,
-            state=state,
-            ## `prefer_package_managers`/`exclude_package_managers` naming an unrelated
-            ## manager cannot matter when the set has size one.
-            profile=system_profile.SystemProfile(prefer_package_managers=("brew",), exclude_package_managers=("brew",)),
-        )
-        assert chosen is not None
-        self.assertEqual(chosen.package, "bar")
-
+from utests.config_pipeline import make_configs
 
 ##
 ## === FIXTURES
 ##
 
-## `DEP-1`, `DEP-2`: a bare-package `dependencies` (`lua`, no such config key).
-CONKY_NEEDS_LUA = """
+## `lua` is a plain package, since there is no config with that name.
+CONKY_MANIFEST = """
 name = "Conky"
 dependencies = ["lua"]
 [[install]]
@@ -269,11 +30,10 @@ package = "conky"
 [[link]]
 source = "conky.conf"
 target = "~/.config/conky/conky.conf"
-mode   = "link"
+mode = "link"
 """
 
-## `MGR-2`/`MGR-3`: `tmux`'s only install option needs `brew`.
-TMUX_BREW_ONLY = """
+TMUX_MANIFEST = """
 name = "Tmux"
 [[install]]
 when = { package_manager = "brew" }
@@ -281,11 +41,11 @@ package = "tmux"
 [[link]]
 source = "tmux.conf"
 target = "~/.config/tmux/tmux.conf"
-mode   = "link"
+mode = "link"
 """
 
-## a manager is itself a config, bootstrapped via `kind = "script"` (`ov#14`).
-BREW = """
+## a package manager is a config too, set up by a script.
+BREW_MANIFEST = """
 name = "Homebrew"
 [detect]
 command = "brew"
@@ -294,7 +54,7 @@ when = { platform_tag = "macos" }
 kind = "script"
 """
 
-SHELL_BASH = """
+BASH_MANIFEST = """
 name = "Bash"
 alternatives = "shell"
 [[install]]
@@ -302,7 +62,7 @@ when = { package_manager = "pacman" }
 package = "bash"
 """
 
-SHELL_ZSH = """
+ZSH_MANIFEST = """
 name = "Zsh"
 alternatives = "shell"
 [[install]]
@@ -311,19 +71,17 @@ package = "zsh"
 [[link]]
 source = "zshrc"
 target = "~/.zshrc"
-mode   = "link"
+mode = "link"
 """
 
-## `PLN-6`: macOS-only install option, subscribed on linux.
-ZATHURA_MACOS_ONLY = """
+ZATHURA_MANIFEST = """
 name = "Zathura"
 [[install]]
 when = { platform_tag = "macos" }
 package = "zathura"
 """
 
-## `PLN-6`: only install option needs an absent, unsubscribed manager.
-QUX_NEEDS_NIX = """
+QUX_MANIFEST = """
 name = "Qux"
 [[install]]
 when = { package_manager = "nix" }
@@ -331,155 +89,137 @@ package = "qux"
 """
 
 
+def _build_plan(
+    *,
+    test_case: unittest.TestCase,
+    manifest_texts: dict[str, str],
+    profile: system_profile.SystemProfile,
+    platform_tags: tuple[str, ...] = (),
+    present: tuple[str, ...] = (),
+) -> setup_plan.SetupPlan:
+    inventory = make_configs.make_inventory(
+        test_case=test_case,
+        manifest_texts=manifest_texts,
+    )
+    selected_configs = select_configs.select_configs(
+        inventory=inventory,
+        profile=profile,
+    )
+    return build_setup_plan.build_setup_plan(
+        selected_configs=selected_configs,
+        state=system_state.SystemState(
+            platform_tags=platform_tags,
+            package_managers=present,
+        ),
+        profile=profile,
+    )
+
+
+def _summarise_plan(
+    *,
+    plan: setup_plan.SetupPlan,
+) -> list[str]:
+    return [f"{_action.kind.value} {_action.subject}" for _action in plan.actions]
+
+
 ##
 ## === TEST SUITE
 ##
 
 
-class TestResolveConfig_Dependencies(unittest.TestCase):
+class TestBuildSetupPlan_Order(unittest.TestCase):
 
-    def test_dep1_dep2_bare_package_installs_before_dependent(
+    def test_plain_package_is_installed_before_the_config_that_needs_it(
         self,
-    ):
-        filtered = _make_selected_configs(
+    ) -> None:
+        plan = _build_plan(
             test_case=self,
-            manifests={"conky": CONKY_NEEDS_LUA},
+            manifest_texts={"conky": CONKY_MANIFEST},
             profile=system_profile.SystemProfile(extras=("conky",)),
+            present=("pacman",),
         )
-        plan = build_setup_plan.build_setup_plan(
-            selected_configs=filtered,
-            state=system_state.SystemState(platform_tags=(), package_managers=("pacman",)),
-            profile=system_profile.SystemProfile(extras=("conky",)),
+        lua_action, conky_action, _ = plan.actions
+        self.assertEqual(lua_action.package, "lua")
+        self.assertEqual(conky_action.config_name, "conky")
+        self.assertEqual(_summarise_plan(plan=plan), ["install lua", "install conky", "link conky"])
+
+    def test_missing_package_manager_in_the_profile_is_installed_first(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"tmux": TMUX_MANIFEST, "brew": BREW_MANIFEST},
+            profile=system_profile.SystemProfile(
+                tools=("tmux",),
+                package_managers=("brew",),
+            ),
+            platform_tags=("macos",),
+        )
+        self.assertEqual(_summarise_plan(plan=plan), ["install brew", "install tmux", "link tmux"])
+
+    def test_unchosen_alternative_is_unlinked_last(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
+            profile=system_profile.SystemProfile(shell=("shell-zsh",)),
+            present=("pacman",),
         )
         self.assertEqual(
-            plan.actions,
-            (
-                planned_action(kind="install", package="lua"),
-                planned_action(kind="install", config_name="conky"),
-                planned_action(kind="link", config_name="conky"),
-            ),
+            _summarise_plan(plan=plan),
+            ["install shell-zsh", "link shell-zsh", "unlink shell-bash"],
         )
 
-
-class TestResolveConfig_ManagerBootstrap(unittest.TestCase):
-
-    def test_mgr2_bootstrap_inserted_when_subscribed(
+    def test_same_inputs_give_the_same_plan(
         self,
-    ):
-        ## fresh macOS; `tmux` is brew-only; `brew` absent but subscribed
-        ## (`ov#14`'s worked example): `[bootstrap brew, install tmux, link
-        ## tmux]`. "bootstrap" materialises as `brew`'s own ordinary
-        ## install action (`PLN-1` has no separate bootstrap kind).
-        profile = system_profile.SystemProfile(tools=("tmux",), package_managers=("brew",))
-        filtered = _make_selected_configs(
-            test_case=self,
-            manifests={"tmux": TMUX_BREW_ONLY, "brew": BREW},
-            profile=profile,
-        )
-        plan = build_setup_plan.build_setup_plan(
-            selected_configs=filtered,
-            state=system_state.SystemState(platform_tags=("macos",), package_managers=()),
-            profile=profile,
-        )
-        self.assertEqual(
-            plan.actions,
-            (
-                planned_action(kind="install", config_name="brew"),
-                planned_action(kind="install", config_name="tmux"),
-                planned_action(kind="link", config_name="tmux"),
-            ),
-        )
-
-    def test_mgr3_hard_stop_when_unsubscribed(
-        self,
-    ):
-        profile = system_profile.SystemProfile(tools=("tmux",))
-        filtered = _make_selected_configs(
-            test_case=self,
-            manifests={"tmux": TMUX_BREW_ONLY},
-            profile=profile,
-        )
-        with self.assertRaises(config_problems.ResolutionError) as context:
-            build_setup_plan.build_setup_plan(
-                selected_configs=filtered,
-                state=system_state.SystemState(platform_tags=("macos",), package_managers=()),
-                profile=profile,
+    ) -> None:
+        first_plan, second_plan = (
+            _build_plan(
+                test_case=self,
+                manifest_texts={"conky": CONKY_MANIFEST},
+                profile=system_profile.SystemProfile(extras=("conky",)),
+                present=("pacman",),
             )
-        self.assertIn(
-            "tmux: needs brew; absent and not subscribed",
-            context.exception.causes,
+            for _ in range(2)
         )
+        self.assertEqual(first_plan, second_plan)
 
 
-class TestResolveConfig_ChoiceGroupTeardown(unittest.TestCase):
+class TestBuildSetupPlan_Problems(unittest.TestCase):
 
-    def test_grp2_teardown_step_after_kept_member(
+    def test_missing_package_manager_outside_the_profile_is_a_problem(
         self,
-    ):
-        profile = system_profile.SystemProfile(shell=("shell-zsh",))
-        filtered = _make_selected_configs(
-            test_case=self,
-            manifests={"shell-bash": SHELL_BASH, "shell-zsh": SHELL_ZSH},
-            profile=profile,
-        )
-        plan = build_setup_plan.build_setup_plan(
-            selected_configs=filtered,
-            state=system_state.SystemState(platform_tags=(), package_managers=("pacman",)),
-            profile=profile,
-        )
-        self.assertEqual(
-            plan.actions,
-            (
-                planned_action(kind="install", config_name="shell-zsh"),
-                planned_action(kind="link", config_name="shell-zsh"),
-                planned_action(kind="unlink", config_name="shell-bash"),
-            ),
-        )
-
-
-class TestResolveConfig_AggregatedErrors(unittest.TestCase):
-
-    def test_pln6_aggregated_hard_stop_two_causes(
-        self,
-    ):
-        profile = system_profile.SystemProfile(extras=("zathura", "qux"))
-        filtered = _make_selected_configs(
-            test_case=self,
-            manifests={"zathura": ZATHURA_MACOS_ONLY, "qux": QUX_NEEDS_NIX},
-            profile=profile,
-        )
-        with self.assertRaises(config_problems.ResolutionError) as context:
-            build_setup_plan.build_setup_plan(
-                selected_configs=filtered,
-                state=system_state.SystemState(platform_tags=("linux",), package_managers=()),
-                profile=profile,
+    ) -> None:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            _build_plan(
+                test_case=self,
+                manifest_texts={"tmux": TMUX_MANIFEST},
+                profile=system_profile.SystemProfile(tools=("tmux",)),
+                platform_tags=("macos",),
             )
-        ## `PLN-6`: both causes reported together, no partial plan.
         self.assertEqual(
-            context.exception.causes,
+            caught.exception.problems,
+            ("`tmux` needs `brew`, which is not installed and not in the profile.",),
+        )
+
+    def test_every_problem_is_reported_at_once(
+        self,
+    ) -> None:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            _build_plan(
+                test_case=self,
+                manifest_texts={"zathura": ZATHURA_MANIFEST, "qux": QUX_MANIFEST},
+                profile=system_profile.SystemProfile(extras=("zathura", "qux")),
+                platform_tags=("linux",),
+            )
+        self.assertEqual(
+            caught.exception.problems,
             (
-                "qux: needs nix; absent and not subscribed",
-                "zathura: only available on [macos]",
+                "`qux` needs `nix`, which is not installed and not in the profile.",
+                "`zathura` is only available on `macos`.",
             ),
         )
-
-
-class TestResolveConfig_Properties(unittest.TestCase):
-
-    def test_resolve_is_deterministic(
-        self,
-    ):
-        profile = system_profile.SystemProfile(extras=("conky",))
-        filtered = _make_selected_configs(
-            test_case=self,
-            manifests={"conky": CONKY_NEEDS_LUA},
-            profile=profile,
-        )
-        state = system_state.SystemState(platform_tags=(), package_managers=("pacman",))
-        first = build_setup_plan.build_setup_plan(selected_configs=filtered, state=state, profile=profile)
-        second = build_setup_plan.build_setup_plan(selected_configs=filtered, state=state, profile=profile)
-        ## `PLN-4`/`PLN-5`: identical inputs yield an identical plan.
-        self.assertEqual(first, second)
 
 
 ##

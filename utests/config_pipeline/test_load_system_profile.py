@@ -5,13 +5,13 @@
 ##
 
 ## stdlib
-import tempfile
 import unittest
+
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import load_system_profile
+from utests.config_pipeline import make_configs
 
 ##
 ## === HELPERS
@@ -21,12 +21,10 @@ from system_configs.config_pipeline import load_system_profile
 def _write_profile(
     *,
     test_case: unittest.TestCase,
-    body: str,
+    profile_text: str,
 ) -> Path:
-    temporary_dir = tempfile.TemporaryDirectory()
-    test_case.addCleanup(temporary_dir.cleanup)
-    profile_path = Path(temporary_dir.name) / "profile.toml"
-    profile_path.write_text(body)
+    profile_path = make_configs.make_temporary_dir(test_case=test_case) / "profile.toml"
+    profile_path.write_text(profile_text)
     return profile_path
 
 
@@ -35,14 +33,14 @@ def _write_profile(
 ##
 
 
-class TestLoadSystemProfile_Happy(unittest.TestCase):
+class TestLoadSystemProfile_Fields(unittest.TestCase):
 
     def test_full_profile_parses(
         self,
-    ):
+    ) -> None:
         profile_path = _write_profile(
             test_case=self,
-            body="""
+            profile_text="""
 tools = ["tmux", "ghostty"]
 package_managers = ["brew"]
 prefer_package_managers = ["cargo"]
@@ -57,10 +55,10 @@ exclude_package_managers = ["dnf"]
 
     def test_missing_fields_default_empty(
         self,
-    ):
+    ) -> None:
         profile_path = _write_profile(
             test_case=self,
-            body="tools = [\"tmux\"]\n",
+            profile_text="tools = [\"tmux\"]\n",
         )
         profile = load_system_profile.load_system_profile(profile_path=profile_path)
         self.assertEqual(profile.editors, ())
@@ -71,32 +69,41 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
 
     def test_non_list_field_raises(
         self,
-    ):
+    ) -> None:
         profile_path = _write_profile(
             test_case=self,
-            body='tools = "tmux"\n',
+            profile_text='tools = "tmux"\n',
         )
-        with self.assertRaises(config_problems.SystemProfileError):
+        with self.assertRaisesRegex(
+            ValueError,
+            "`tools` must be a list",
+        ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_non_string_item_raises(
         self,
-    ):
+    ) -> None:
         profile_path = _write_profile(
             test_case=self,
-            body="tools = [1, 2]\n",
+            profile_text="tools = [1, 2]\n",
         )
-        with self.assertRaises(config_problems.SystemProfileError):
+        with self.assertRaisesRegex(
+            ValueError,
+            "`tools` must contain only strings",
+        ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_invalid_toml_raises(
         self,
-    ):
+    ) -> None:
         profile_path = _write_profile(
             test_case=self,
-            body="tools = [",
+            profile_text="tools = [",
         )
-        with self.assertRaises(config_problems.SystemProfileError):
+        with self.assertRaisesRegex(
+            ValueError,
+            "not valid TOML",
+        ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
 
