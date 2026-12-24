@@ -11,6 +11,9 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+## third-party
+from huginn import manage_shell
+
 ## local
 from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import package_managers
@@ -53,6 +56,8 @@ def detect_system_state(
         candidates=candidates,
         find_program_fn=shutil.which,
     )
+    config_names = {_config.config_name for _config in configs}
+    dependencies = {_dependency for _config in configs for _dependency in _config.manifest.dependencies}
     return system_state.SystemState(
         platform_tags=platform_tags,
         package_managers=present_package_managers,
@@ -61,6 +66,10 @@ def detect_system_state(
                 config=_config,
                 find_program_fn=shutil.which,
             )
+        ),
+        installed_packages=_find_installed_packages(
+            packages=tuple(sorted(dependencies - config_names)),
+            present_package_managers=present_package_managers,
         ),
     )
 
@@ -112,6 +121,41 @@ def _get_present_package_managers(
         if program_path is not None:
             present_package_managers.append(package_manager)
     return tuple(present_package_managers)
+
+
+def _find_installed_packages(
+    *,
+    packages: tuple[str, ...],
+    present_package_managers: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Ask the package manager of this system which of `packages` it has; paru shares the list of pacman."""
+    packages_are_given = len(packages) > 0
+    if not packages_are_given:
+        return ()
+    if "pacman" in present_package_managers:
+        ## this prints the packages that are missing, and counts one that provides another.
+        output = _query_packages(cmd_parts=["pacman", "-T", *packages])
+        missing_packages = output.split()
+        return tuple(_package for _package in packages if _package not in missing_packages)
+    elif "apt" in present_package_managers:
+        output = _query_packages(
+            cmd_parts=["dpkg-query", "--show", "--showformat=${db:Status-Status} ${Package}\\n", *packages],
+        )
+        return tuple(_package for _package in packages if f"installed {_package}" in output.splitlines())
+    elif "brew" in present_package_managers:
+        output = _query_packages(cmd_parts=["brew", "list", "--versions", *packages])
+        found_packages = [_line.split()[0] for _line in output.splitlines() if _line.strip() != ""]
+        return tuple(_package for _package in packages if _package in found_packages)
+    else:
+        return ()
+
+
+def _query_packages(
+    *,
+    cmd_parts: list[str],
+) -> str:
+    """Return what the package manager prints; it fails when any package is missing, which is an answer too."""
+    return manage_shell.query_cmd_and_capture_outcome(cmd_parts=cmd_parts).stdout
 
 
 def _load_os_release(

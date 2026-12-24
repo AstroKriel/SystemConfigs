@@ -32,7 +32,7 @@ class SystemProfile:
         Whether to use the `rules` config.
 
     - `package_managers`:
-        Package managers to set up if they are missing, each one a config like any other.
+        Which this machine must have; one that is missing is a problem, even if nothing needs it.
 
     - `prefer_package_managers`:
         Which to try first, in order.

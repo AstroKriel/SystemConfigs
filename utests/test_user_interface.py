@@ -24,16 +24,17 @@ from utests.config_pipeline import make_configs
 ##
 
 ## the profiles are for other machines than the one that runs the tests, so the machine is made to match, with
-## every program installed.
+## every program installed, except those a test names as missing.
 RUN_CODE = """
 import sys
 from system_configs import user_interface
 from system_configs.config_pipeline import detect_system_state, system_state
 platform_tags = tuple(sys.argv.pop(1).split(","))
+missing_configs = sys.argv.pop(1).split(",")
 detect_system_state.detect_system_state = lambda *, configs: system_state.SystemState(
     platform_tags=platform_tags,
-    package_managers=(),
-    installed_configs=tuple(config.config_name for config in configs),
+    package_managers=("apt",),
+    installed_configs=tuple(config.config_name for config in configs if config.config_name not in missing_configs),
 )
 user_interface.main()
 """
@@ -59,6 +60,9 @@ class _TestMachine:
         self.platform_tags: str = PLATFORM_TAGS_BY_PROFILE[profile_name]
         self.project_dir: Path = temporary_dir / "project"
         self.home_dir: Path = temporary_dir / "home"
+        self.programs_dir: Path = temporary_dir / "programs"
+        self.missing_configs: tuple[str, ...] = ()
+        self.programs_dir.mkdir()
         self.project_dir.mkdir()
         self.home_dir.mkdir()
         save_reference_links._copy_project(
@@ -70,12 +74,15 @@ class _TestMachine:
     def run(
         self,
         *args: str,
+        answer: str = "",
     ) -> subprocess.CompletedProcess[str]:
+        """Run one command, with `answer` as what the user types."""
         return subprocess.run(
-            args=[sys.executable, "-c", RUN_CODE, self.platform_tags, *args],
+            args=[sys.executable, "-c", RUN_CODE, self.platform_tags, ",".join(self.missing_configs), *args],
+            input=answer,
             env={
                 "HOME": str(self.home_dir),
-                "PATH": os.environ["PATH"],
+                "PATH": f"{self.programs_dir}:{os.environ['PATH']}",
                 "PYTHONPATH": str(self.project_dir / "src"),
             },
             stdout=subprocess.PIPE,
@@ -91,6 +98,29 @@ class _TestMachine:
         if result.returncode != 0:
             raise AssertionError(f"`{' '.join(args)}` failed:\n{result.stdout}")
         return result.stdout
+
+    def add_sudo(
+        self,
+        *,
+        failing_package: str | None = None,
+    ) -> None:
+        """Add a `sudo` that only writes down how it was called, and fails for one package."""
+        save_reference_links._write_program(
+            program_path=self.programs_dir / "sudo",
+            command=(
+                f"echo \"$*\" >> '{self.programs_dir / 'sudo.log'}'\n"
+                f"case \"$*\" in *' {failing_package}') exit 1;; esac"
+            ),
+        )
+
+    def get_sudo_calls(
+        self,
+    ) -> list[str]:
+        log_path = self.programs_dir / "sudo.log"
+        if log_path.exists():
+            return log_path.read_text().splitlines()
+        else:
+            return []
 
     def get_links(
         self,
@@ -212,15 +242,103 @@ class TestUserInterface_Apply(unittest.TestCase):
         target_path = machine.home_dir / ".rules" / rule_path.relative_to(machine.project_dir / "configs/rules")
         self.assertFalse(os.path.lexists(target_path))
 
-    def test_apply_without_links_only_changes_nothing(
+    def test_machine_linked_to_another_clone_is_left_alone(
         self,
     ) -> None:
         machine = _TestMachine(
             test_case=self,
             profile_name="ubuntu-mint",
         )
-        self.assertNotEqual(machine.run("apply").returncode, 0)
+        other_source_path = machine.project_dir.parent / "other-clone/configs/shell/zsh/zshrc"
+        other_source_path.parent.mkdir(parents=True)
+        other_source_path.touch()
+        (machine.home_dir / ".zshrc").symlink_to(other_source_path)
+        files = machine.get_files()
+        result = machine.run("apply", "--links-only")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"run this from {machine.project_dir.parent / 'other-clone'}", result.stdout)
+        self.assertEqual(machine.get_files(), files)
+
+
+class TestUserInterface_Installs(unittest.TestCase):
+
+    def _make_machine(
+        self,
+        *,
+        failing_package: str | None = None,
+    ) -> _TestMachine:
+        """Return an Ubuntu machine without zsh and tmux."""
+        machine = _TestMachine(
+            test_case=self,
+            profile_name="ubuntu-mint",
+        )
+        machine.missing_configs = ("zsh", "tmux")
+        machine.add_sudo(failing_package=failing_package)
+        return machine
+
+    def test_yes_installs_only_what_is_missing_then_links(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        result = machine.run(
+            "apply",
+            answer="y\n",
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(
+            machine.get_sudo_calls(),
+            [
+                "apt-get update",
+                "apt-get install --yes --no-upgrade tmux",
+                "apt-get install --yes --no-upgrade zsh",
+            ],
+        )
+        self.assertEqual(machine.get_links(), _load_home_links(profile_name="ubuntu-mint"))
+
+    def test_no_changes_nothing(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        machine.run(
+            "apply",
+            answer="n\n",
+        )
+        self.assertEqual(machine.get_sudo_calls(), [])
         self.assertEqual(machine.get_files(), {})
+
+    def test_links_only_and_dry_runs_never_ask_or_install(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        machine.run_and_check("--dry-run", "apply")
+        self.assertEqual(machine.get_files(), {})
+        machine.run_and_check("apply", "--links-only")
+        self.assertEqual(machine.get_sudo_calls(), [])
+
+    def test_failed_install_skips_only_its_own_links_and_is_reported(
+        self,
+    ) -> None:
+        machine = self._make_machine(failing_package="zsh")
+        result = machine.run(
+            "apply",
+            answer="y\n",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("these could not be installed, so what needs them was not linked: `zsh`.", result.stdout)
+        self.assertIn("~/.config/tmux", machine.get_links())
+        self.assertNotIn("~/.zshrc", machine.get_links())
+
+    def test_link_problem_stops_the_run_before_it_installs(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        (machine.home_dir / ".config").write_text("not a folder")
+        result = machine.run(
+            "apply",
+            answer="y\n",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(machine.get_sudo_calls(), [])
 
 
 class TestUserInterface_NothingChanges(unittest.TestCase):

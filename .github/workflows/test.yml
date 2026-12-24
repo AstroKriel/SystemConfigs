@@ -1,0 +1,83 @@
+name: Test
+
+## rules are only text, so a change to them alone runs nothing.
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+      - "config-profiles/**"
+      - "configs/**"
+      - "!configs/rules/**"
+      - "scripts/**"
+      - "src/**"
+      - "utests/**"
+      - "pyproject.toml"
+      - "setup_routine.py"
+      - "uv.lock"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run pytest
+      - run: uv run basedpyright
+
+  apply-ubuntu:
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    timeout-minutes: 20
+    env:
+      ## GitHub sets another home folder in a container, which the commands would take for a temporary one.
+      HOME: /root
+    steps:
+      - run: apt-get update && apt-get install --yes ca-certificates curl git sudo
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: git config --global --add safe.directory "${PWD}"
+      - run: .github/scripts/try_apply.sh ubuntu-mint
+
+  apply-arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 45
+    steps:
+      - run: pacman -Syu --noconfirm base-devel git sudo
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      ## paru refuses to run as root, so the rest runs as a user who can use sudo without a password.
+      - run: |
+          useradd --create-home tester
+          echo "tester ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/tester
+          cp --recursive "${PWD}" /home/tester/SystemConfigs
+          chown --recursive tester: /home/tester/SystemConfigs
+          install --mode=755 "$(command -v uv)" /usr/local/bin/uv
+      - name: install paru
+        run: |
+          sudo --set-home --user=tester bash -c '
+              set -euo pipefail
+              cd "${HOME}"
+              git clone https://aur.archlinux.org/paru-bin.git
+              cd paru-bin
+              makepkg --syncdeps --install --noconfirm
+          '
+      - run: sudo --login --user=tester env CI=true PAGER=cat /home/tester/SystemConfigs/.github/scripts/try_apply.sh arch-x11
+
+  ## one job for both, since macOS machines are the scarcest.
+  test-and-apply-macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run pytest
+      - run: .github/scripts/try_apply.sh macos

@@ -4,27 +4,11 @@
 ## === DEPENDENCIES
 ##
 
-## stdlib
-from enum import Enum
-
 ## local
 from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import package_managers
 from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import system_state
-
-##
-## === DATA TYPES
-##
-
-
-class Availability(Enum):
-    """Whether a package manager can be used; lower values are tried first."""
-
-    USABLE = 0
-    NEEDS_SETUP = 1
-    MISSING = 2
-
 
 ##
 ## === CHOOSE
@@ -76,21 +60,13 @@ def get_package_manager(
         return install_option.when.package_manager
 
 
-def get_availability(
+def check_is_usable(
     *,
     package_manager: package_managers.PackageManager | None,
     state: system_state.SystemState,
-    profile: system_profile.SystemProfile,
-) -> Availability:
-    """Return whether a package manager can be used now, after setting it up, or not at all."""
-    if package_manager is None:
-        return Availability.USABLE
-    elif package_manager in state.package_managers:
-        return Availability.USABLE
-    elif package_manager in profile.package_managers:
-        return Availability.NEEDS_SETUP
-    else:
-        return Availability.MISSING
+) -> bool:
+    """`True` iff an install option needs no package manager, or one that is on this machine."""
+    return (package_manager is None) or (package_manager in state.package_managers)
 
 
 def check_platform_matches(
@@ -131,17 +107,20 @@ def _get_rank(
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
 ) -> tuple[int, int]:
-    """Return a sort key: what is available first, then the order in the profile."""
-    availability = get_availability(
+    """Return a sort key: what is on this machine first, then the order in the profile."""
+    is_usable = check_is_usable(
         package_manager=package_manager,
         state=state,
-        profile=profile,
     )
+    if is_usable:
+        usable_position = 0
+    else:
+        usable_position = 1
     profile_position = _get_position(
         package_manager=package_manager,
         ranking=profile.prefer_package_managers,
     )
-    return (availability.value, profile_position)
+    return (usable_position, profile_position)
 
 
 def _get_position(

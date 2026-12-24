@@ -151,9 +151,11 @@ def find_link_problems(
     Return a problem for each target that can't be linked safely.
 
     A target inside a folder that is itself a link into this repo would change the repo, not the
-    machine. A target inside something that is not a folder can't be made at all.
+    machine. A target inside something that is not a folder can't be made at all. A target that leads
+    to the same file in another clone means that this machine is set up from that one.
     """
     problems: list[str] = []
+    other_clone_dirs: set[Path] = set()
     for compared_link in compared_links:
         target_path = compared_link.target_path
         if target_path.parent.resolve().is_relative_to(paths.links_root.resolve()):
@@ -163,7 +165,39 @@ def find_link_problems(
         nearest_folder = next(_parent for _parent in target_path.parents if os.path.lexists(_parent))
         if not nearest_folder.is_dir():
             problems.append(f"target is in something that is not a folder: {nearest_folder}; got {target_path}.")
+        other_clone_dir = _find_other_clone(
+            compared_link=compared_link,
+            links_root=paths.links_root,
+        )
+        if other_clone_dir is not None:
+            other_clone_dirs.add(other_clone_dir)
+    for other_clone_dir in sorted(other_clone_dirs):
+        problems.append(
+            f"this machine is linked to another clone of this repo; run this from {other_clone_dir}, "
+            "or unlink its configs there first.",
+        )
     return tuple(problems)
+
+
+def _find_other_clone(
+    *,
+    compared_link: ComparedLink,
+    links_root: Path,
+) -> Path | None:
+    """Return the folder of the other clone that a target leads into, if it leads to the same source there."""
+    target_path = compared_link.target_path
+    target_leads_elsewhere = target_path.is_symlink() and (
+        compared_link.target_state is TargetState.OCCUPIED
+    )
+    if not target_leads_elsewhere:
+        return None
+    source_parts = compared_link.source_path.relative_to(links_root).parts
+    destination_path = target_path.resolve()
+    num_source_parts = len(source_parts)
+    leads_to_same_source = destination_path.parts[-num_source_parts:] == source_parts
+    if not leads_to_same_source:
+        return None
+    return destination_path.parents[num_source_parts - 1]
 
 
 ## } MODULE
