@@ -1,0 +1,16 @@
+name = "SSH agent"
+
+[detect]
+command = "keychain"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "keychain"
+[[install]]
+when = { package_manager = "pacman" }
+package = "keychain"
+
+[[link]]
+source = "ssh-agent.sh"
+target = "~/.shell_ssh_agent"
+mode   = "link"

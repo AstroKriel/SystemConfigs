@@ -1,0 +1,14 @@
+name = "Zathura PDF viewer"
+dependencies = ["zathura-pdf-mupdf"]
+
+[detect]
+command = "zathura"
+
+[[install]]
+when = { package_manager = "pacman" }
+package = "zathura"
+
+[[link]]
+source = "zathurarc"
+target = "~/.config/zathura/zathurarc"
+mode   = "link"

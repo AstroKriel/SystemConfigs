@@ -1,0 +1,31 @@
+name = "Zed"
+
+# the command is `zeditor` on Arch and `zed` on macOS.
+[detect]
+command   = ["zeditor", "zed"]
+macos_app = "Zed.app"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "zed"
+[[install]]
+when = { package_manager = "pacman" }
+package = "zed"
+
+[[generate]]
+source = "settings"
+output = "settings.json"
+
+[[generate]]
+source = "keymap"
+output = "keymap.json"
+
+[[link]]
+source = "settings.json"
+target = "~/.config/zed/settings.json"
+mode   = "link"
+
+[[link]]
+source = "keymap.json"
+target = "~/.config/zed/keymap.json"
+mode   = "link"

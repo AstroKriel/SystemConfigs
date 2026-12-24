@@ -1,0 +1,23 @@
+name = "Touchpad gestures that switch workspace"
+dependencies = ["xdotool"]
+
+[detect]
+command = "libinput-gestures"
+
+[[install]]
+when = { package_manager = "aur" }
+package = "libinput-gestures"
+
+[[link]]
+source = "touchpad-workspace-gestures.conf"
+target = "~/.config/libinput-gestures.conf"
+mode   = "link"
+
+# reading the touchpad needs this group; it takes effect after logging out.
+[[setup_step]]
+kind = "join-group"
+arguments = { group = "input" }
+
+[[setup_step]]
+kind = "start-at-login"
+arguments = { desktop_file = "libinput-gestures.desktop" }

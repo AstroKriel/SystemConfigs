@@ -1,0 +1,18 @@
+name = "XFCE theme toggle and window behaviour"
+
+[detect]
+command = "xfconf-query"
+
+[[install]]
+when = { platform_tag = "xfce", package_manager = "pacman" }
+package = "xfconf"
+
+[[link]]
+source = "xfce-theme-toggle"
+target = "~/.local/bin/xfce-theme-toggle"
+mode   = "link"
+
+# an app that is activated switches to its own workspace, instead of moving to the current one.
+[[setup_step]]
+kind = "set-desktop-setting"
+arguments = { channel = "xfwm4", property = "/general/activate_action", value = "switch" }

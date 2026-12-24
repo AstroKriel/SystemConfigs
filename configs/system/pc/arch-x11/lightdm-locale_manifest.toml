@@ -1,0 +1,14 @@
+name = "Locale for LightDM sessions"
+
+[[install]]
+when = { platform_tag = "lightdm" }
+kind = "config-only"
+
+[[link]]
+source = "lightdm-locale.xprofile"
+target = "~/.xprofile"
+mode   = "link"
+
+[[setup_step]]
+kind = "generate-locale"
+arguments = { locale = "en_GB.UTF-8" }

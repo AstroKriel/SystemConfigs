@@ -1,0 +1,48 @@
+name = "Visual Studio Code"
+
+[detect]
+command = "code"
+
+# on Arch, the `code` package is a build without the Microsoft extensions, so this uses the AUR one.
+[[install]]
+when = { package_manager = "brew" }
+package = "visual-studio-code"
+[[install]]
+when = { package_manager = "aur" }
+package = "visual-studio-code-bin"
+
+[[generate]]
+source = "settings"
+output = "settings.json"
+
+[[generate]]
+source = "keybindings"
+output = "keybindings.json"
+
+[[link]]
+when = { platform_tag = "linux" }
+source = "settings.json"
+target = "~/.config/Code/User/settings.json"
+mode   = "link"
+
+[[link]]
+when = { platform_tag = "macos" }
+source = "settings.json"
+target = "~/Library/Application Support/Code/User/settings.json"
+mode   = "link"
+
+[[link]]
+when = { platform_tag = "linux" }
+source = "keybindings.json"
+target = "~/.config/Code/User/keybindings.json"
+mode   = "link"
+
+[[link]]
+when = { platform_tag = "macos" }
+source = "keybindings.json"
+target = "~/Library/Application Support/Code/User/keybindings.json"
+mode   = "link"
+
+[[setup_step]]
+kind = "install-extensions"
+arguments = { command = "code", file = "extensions.txt" }

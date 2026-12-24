@@ -1,0 +1,10 @@
+name = "Rules"
+
+[[install]]
+kind = "config-only"
+
+# one link per file, so that `~/.rules/` can also hold the generated index.
+[[link]]
+source = "."
+target = "~/.rules"
+mode   = "link-each-file"

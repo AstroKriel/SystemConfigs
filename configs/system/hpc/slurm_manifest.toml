@@ -1,0 +1,10 @@
+name = "Slurm scheduler aliases"
+
+[[install]]
+when = { platform_tag = "slurm" }
+kind = "config-only"
+
+[[link]]
+source = "slurm.sh"
+target = "~/.shell_hpc"
+mode   = "link"

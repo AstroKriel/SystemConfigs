@@ -1,0 +1,19 @@
+name = "Window placement scripts"
+dependencies = ["xorg-xprop", "xorg-xrandr"]
+
+[detect]
+command = "xdotool"
+
+[[install]]
+when = { package_manager = "pacman" }
+package = "xdotool"
+
+[[link]]
+source = "center-window"
+target = "~/.local/bin/center-window"
+mode   = "link"
+
+[[link]]
+source = "tile-window"
+target = "~/.local/bin/tile-window"
+mode   = "link"
