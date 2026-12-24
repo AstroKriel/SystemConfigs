@@ -55,7 +55,7 @@ def choose_install_option(
     options_are_exhausted = len(allowed_options) == 0
     if options_are_exhausted:
         return None
-    ## `min` returns the first of equals, so the order in the manifest breaks any tie that is left.
+    ## `min` returns the first of equals, so the order in the manifest decides between equal ranks.
     return min(
         allowed_options,
         key=lambda _option: _get_rank(
@@ -134,8 +134,8 @@ def _get_rank(
     package_manager: package_managers.PackageManager | None,
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
-) -> tuple[int, int, int]:
-    """Return a sort key: what is available first, then the order in the profile, then the default order."""
+) -> tuple[int, int]:
+    """Return a sort key: what is available first, then the order in the profile."""
     availability = get_availability(
         package_manager=package_manager,
         state=state,
@@ -145,11 +145,7 @@ def _get_rank(
         package_manager=package_manager,
         ranking=profile.prefer_package_managers,
     )
-    default_position = _get_position(
-        package_manager=package_manager,
-        ranking=package_managers.DEFAULT_RANKING,
-    )
-    return (availability.value, profile_position, default_position)
+    return (availability.value, profile_position)
 
 
 def _get_position(

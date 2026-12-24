@@ -25,15 +25,6 @@ CANDIDATES_BY_PLATFORM_TAG: dict[PlatformTag, tuple[PackageManager, ...]] = {
     "fedora": ("dnf",),
 }
 
-## breaks ties between usable package managers that the profile does not rank.
-DEFAULT_RANKING: tuple[PackageManager, ...] = (
-    "brew",
-    "pacman",
-    "dnf",
-    "aur",
-    "cargo",
-)
-
 ## come with the operating system, so they are assumed to be there and never set up.
 SYSTEM_PACKAGE_MANAGERS: tuple[PackageManager, ...] = ("pacman", "dnf", "apt")
 
