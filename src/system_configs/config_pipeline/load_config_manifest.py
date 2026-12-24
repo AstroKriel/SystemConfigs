@@ -5,6 +5,8 @@
 ##
 
 ## stdlib
+import dataclasses
+
 from pathlib import Path
 
 ## local
@@ -16,7 +18,24 @@ from system_configs.config_pipeline import validate_fields
 ## === CONSTANTS
 ##
 
-ALLOWED_WHEN_KEYS: tuple[str, ...] = ("platform_tag", "package_manager")
+MANIFEST_KEYS: tuple[str, ...] = (
+    "name",
+    "alternatives",
+    "dependencies",
+    "detect",
+    "install",
+    "generate",
+    "link",
+    "setup_step",
+    "fix",
+)
+WHEN_KEYS: tuple[str, ...] = ("platform_tag", "package_manager")
+DETECT_KEYS: tuple[str, ...] = ("command", "macos_app", "file")
+INSTALL_KEYS: tuple[str, ...] = ("when", "kind", "package")
+GENERATE_KEYS: tuple[str, ...] = ("source", "output")
+LINK_KEYS: tuple[str, ...] = ("when", "source", "target", "mode", "requires_sudo")
+SETUP_STEP_KEYS: tuple[str, ...] = ("when", "kind", "arguments")
+FIX_KEYS: tuple[str, ...] = ("problem", "delete_when")
 
 ##
 ## === LOAD
@@ -25,20 +44,59 @@ ALLOWED_WHEN_KEYS: tuple[str, ...] = ("platform_tag", "package_manager")
 
 def load_config_manifest(
     *,
-    config_dir: Path,
+    manifest_path: Path,
 ) -> config_manifest.ConfigManifest:
     """
-    Load and check the `_manifest.toml` in the folder of a config.
+    Load and check a manifest, and replace each `link-each-file` with one link per file.
 
     Every failure raises a `FileNotFoundError`, `RuntimeError` or `ValueError` that names the file.
     """
-    manifest_path = config_dir / config_manifest.MANIFEST_FILENAME
     raw_manifest = load_toml_file.load_toml_file(file_path=manifest_path)
     try:
         manifest = _create_manifest(raw_manifest=raw_manifest)
+        links = _expand_links(
+            links=manifest.links,
+            config_dir=manifest_path.parent,
+        )
     except (TypeError, ValueError) as error:
         raise ValueError(f"manifest error: {manifest_path}: {error}") from error
-    return manifest
+    return dataclasses.replace(
+        manifest,
+        links=links,
+    )
+
+
+def _expand_links(
+    *,
+    links: tuple[config_manifest.ConfigLink, ...],
+    config_dir: Path,
+) -> tuple[config_manifest.ConfigLink, ...]:
+    """Replace each `link-each-file` with a link for every file in its source folder, at any depth."""
+    expanded_links: list[config_manifest.ConfigLink] = []
+    for link in links:
+        if link.mode is config_manifest.LinkMode.LINK_EACH_FILE:
+            source_dir = config_dir / link.source_path
+            for file_path in sorted(source_dir.rglob("*")):
+                file_is_linked = file_path.is_file() and not _check_file_is_skipped(file_name=file_path.name)
+                if file_is_linked:
+                    expanded_link = dataclasses.replace(
+                        link,
+                        source_path=file_path.relative_to(config_dir).as_posix(),
+                        target_path=f"{link.target_path}/{file_path.relative_to(source_dir).as_posix()}",
+                        mode=config_manifest.LinkMode.LINK,
+                    )
+                    expanded_links.append(expanded_link)
+        else:
+            expanded_links.append(link)
+    return tuple(expanded_links)
+
+
+def _check_file_is_skipped(
+    *,
+    file_name: str,
+) -> bool:
+    """`True` iff a file is a manifest or is hidden, such as `.DS_Store`."""
+    return file_name.startswith(".") or file_name.endswith(config_manifest.MANIFEST_FILENAME)
 
 
 ##
@@ -51,6 +109,11 @@ def _create_manifest(
     *,
     raw_manifest: dict[str, object],
 ) -> config_manifest.ConfigManifest:
+    validate_fields.ensure_known_keys(
+        raw_manifest,
+        known_keys=MANIFEST_KEYS,
+        param_name="manifest",
+    )
     raw_install_options = validate_fields.as_tables(
         raw_manifest.get("install", []),
         param_name="install",
@@ -58,6 +121,14 @@ def _create_manifest(
     raw_links = validate_fields.as_tables(
         raw_manifest.get("link", []),
         param_name="link",
+    )
+    raw_generated_files = validate_fields.as_tables(
+        raw_manifest.get("generate", []),
+        param_name="generate",
+    )
+    raw_setup_steps = validate_fields.as_tables(
+        raw_manifest.get("setup_step", []),
+        param_name="setup_step",
     )
     return config_manifest.ConfigManifest(
         name=validate_fields.as_text(
@@ -77,6 +148,11 @@ def _create_manifest(
             raw_manifest.get("dependencies", []),
             param_name="dependencies",
         ),
+        generated_files=tuple(
+            _create_generated_file(raw_generated_file=_raw_file) for _raw_file in raw_generated_files
+        ),
+        setup_steps=tuple(_create_setup_step(raw_setup_step=_raw_setup_step) for _raw_setup_step in raw_setup_steps),
+        fix=_create_fix(raw_fix=raw_manifest.get("fix")),
     )
 
 
@@ -84,6 +160,11 @@ def _create_install_option(
     *,
     raw_install_option: dict[str, object],
 ) -> config_manifest.InstallOption:
+    validate_fields.ensure_known_keys(
+        raw_install_option,
+        known_keys=INSTALL_KEYS,
+        param_name="install",
+    )
     raw_kind = raw_install_option.get("kind")
     if raw_kind is None:
         kind = None
@@ -107,6 +188,11 @@ def _create_link(
     *,
     raw_link: dict[str, object],
 ) -> config_manifest.ConfigLink:
+    validate_fields.ensure_known_keys(
+        raw_link,
+        known_keys=LINK_KEYS,
+        param_name="link",
+    )
     return config_manifest.ConfigLink(
         source_path=validate_fields.as_text(
             raw_link.get("source"),
@@ -122,6 +208,88 @@ def _create_link(
             param_name="link.mode",
         ),
         when=_create_when(raw_when=raw_link.get("when")),
+        requires_sudo=validate_fields.as_bool(
+            raw_link.get("requires_sudo", False),
+            param_name="link.requires_sudo",
+        ),
+    )
+
+
+def _create_generated_file(
+    *,
+    raw_generated_file: dict[str, object],
+) -> config_manifest.GeneratedFile:
+    validate_fields.ensure_known_keys(
+        raw_generated_file,
+        known_keys=GENERATE_KEYS,
+        param_name="generate",
+    )
+    return config_manifest.GeneratedFile(
+        source_path=validate_fields.as_text(
+            raw_generated_file.get("source"),
+            param_name="generate.source",
+        ),
+        output_path=validate_fields.as_text(
+            raw_generated_file.get("output"),
+            param_name="generate.output",
+        ),
+    )
+
+
+def _create_setup_step(
+    *,
+    raw_setup_step: dict[str, object],
+) -> config_manifest.SetupStep:
+    validate_fields.ensure_known_keys(
+        raw_setup_step,
+        known_keys=SETUP_STEP_KEYS,
+        param_name="setup_step",
+    )
+    raw_arguments = validate_fields.as_table(
+        raw_setup_step.get("arguments", {}),
+        param_name="setup_step.arguments",
+    )
+    return config_manifest.SetupStep(
+        kind=validate_fields.as_enum_member(
+            raw_setup_step.get("kind"),
+            enum_type=config_manifest.SetupStepKind,
+            param_name="setup_step.kind",
+        ),
+        arguments={
+            _argument_name: validate_fields.as_text(
+                _raw_argument,
+                param_name=f"setup_step.arguments.{_argument_name}",
+            )
+            for _argument_name, _raw_argument in raw_arguments.items()
+        },
+        when=_create_when(raw_when=raw_setup_step.get("when")),
+    )
+
+
+def _create_fix(
+    *,
+    raw_fix: object,
+) -> config_manifest.Fix | None:
+    if raw_fix is None:
+        return None
+    fix_table = validate_fields.as_table(
+        raw_fix,
+        param_name="fix",
+    )
+    validate_fields.ensure_known_keys(
+        fix_table,
+        known_keys=FIX_KEYS,
+        param_name="fix",
+    )
+    return config_manifest.Fix(
+        problem=validate_fields.as_text(
+            fix_table.get("problem"),
+            param_name="fix.problem",
+        ),
+        delete_when=validate_fields.as_text(
+            fix_table.get("delete_when"),
+            param_name="fix.delete_when",
+        ),
     )
 
 
@@ -135,12 +303,11 @@ def _create_when(
         raw_when,
         param_name="when",
     )
-    unknown_keys = [_key for _key in when_table if _key not in ALLOWED_WHEN_KEYS]
-    unknown_keys_are_present = len(unknown_keys) > 0
-    if unknown_keys_are_present:
-        joined_unknown_keys = ", ".join(f"`{_key}`" for _key in unknown_keys)
-        joined_allowed_keys = ", ".join(f"`{_key}`" for _key in ALLOWED_WHEN_KEYS)
-        raise ValueError(f"`when` keys must be from {{{joined_allowed_keys}}}; got {joined_unknown_keys}.")
+    validate_fields.ensure_known_keys(
+        when_table,
+        known_keys=WHEN_KEYS,
+        param_name="when",
+    )
     return config_manifest.When(
         platform_tag=validate_fields.as_optional_text(
             when_table.get("platform_tag"),
@@ -163,11 +330,21 @@ def _create_detect(
         raw_detect,
         param_name="detect",
     )
-    return config_manifest.Detect(
-        command=validate_fields.as_optional_text(
-            detect_table.get("command"),
+    validate_fields.ensure_known_keys(
+        detect_table,
+        known_keys=DETECT_KEYS,
+        param_name="detect",
+    )
+    raw_command = detect_table.get("command", [])
+    if isinstance(raw_command, str):
+        commands = (raw_command,)
+    else:
+        commands = validate_fields.as_texts(
+            raw_command,
             param_name="detect.command",
-        ),
+        )
+    return config_manifest.Detect(
+        commands=commands,
         macos_app=validate_fields.as_optional_text(
             detect_table.get("macos_app"),
             param_name="detect.macos_app",

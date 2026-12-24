@@ -40,11 +40,13 @@ def make_inventory(
     configs: list[config_inventory.Config] = []
     for config_name, manifest_text in sorted(manifest_texts.items()):
         config_dir = configs_dir / config_name
-        config_dir.mkdir()
-        (config_dir / config_manifest.MANIFEST_FILENAME).write_text(manifest_text)
-        manifest = load_config_manifest.load_config_manifest(config_dir=config_dir)
+        config_dir.mkdir(parents=True)
+        manifest_path = config_dir / config_manifest.MANIFEST_FILENAME
+        manifest_path.write_text(manifest_text)
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         config = config_inventory.Config(
             config_name=config_name,
+            config_dir=f"configs/{config_name}",
             manifest=manifest,
         )
         configs.append(config)

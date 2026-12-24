@@ -30,6 +30,21 @@ def ensure_non_empty_text(
         raise ValueError(f"`{param_name}` must not be empty.")
 
 
+def ensure_known_keys(
+    table: dict[str, object],
+    *,
+    known_keys: tuple[str, ...],
+    param_name: str,
+) -> None:
+    """Raise if a table has a key that is not in `known_keys`, such as a misspelt one."""
+    unknown_keys = [_key for _key in table if _key not in known_keys]
+    unknown_keys_were_found = len(unknown_keys) > 0
+    if unknown_keys_were_found:
+        joined_unknown_keys = ", ".join(f"`{_key}`" for _key in unknown_keys)
+        joined_known_keys = ", ".join(f"`{_key}`" for _key in known_keys)
+        raise ValueError(f"`{param_name}` keys must be from {{{joined_known_keys}}}; got {joined_unknown_keys}.")
+
+
 ##
 ## === RESOLVE RAW VALUES
 ## for values straight out of TOML or JSON, where the type is not known yet.
@@ -61,6 +76,17 @@ def as_optional_text(
         value,
         param_name=param_name,
     )
+
+
+def as_bool(
+    value: object,
+    *,
+    param_name: str,
+) -> bool:
+    """Return a raw value as a boolean; raise if it is anything else."""
+    if not isinstance(value, bool):
+        raise TypeError(f"`{param_name}` must be a boolean; got `{type(value).__name__}`.")
+    return value
 
 
 def as_table(

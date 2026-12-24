@@ -229,7 +229,7 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
                 platform_tags=("linux",),
                 package_managers=(),
             ),
-            profile=system_profile.SystemProfile(),
+            profile=system_profile.SystemProfile(platform_tags=("linux",)),
         )
         self.assertIsNone(install_option)
 

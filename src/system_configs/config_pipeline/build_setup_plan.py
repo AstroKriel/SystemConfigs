@@ -12,11 +12,19 @@ from system_configs.config_pipeline import choose_install_option
 from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import order_configs
 from system_configs.config_pipeline import package_managers
 from system_configs.config_pipeline import setup_plan
 from system_configs.config_pipeline import system_profile
 from system_configs.config_pipeline import system_state
+
+##
+## === CONSTANTS
+##
+
+## nothing is installed on a machine with this tag, since its software is managed by others.
+NO_INSTALLS_PLATFORM_TAG: str = "hpc"
 
 ##
 ## === DATA TYPES
@@ -28,11 +36,21 @@ class _InstallChoices:
     """
     How each config will be installed.
 
-    `package_managers_to_set_up` maps a config to the missing package manager that it needs first.
+    Fields
+    ---
+    - `option_by_name`:
+        `None` for a config that needs no install, since its program is there or it has none.
+
+    - `package_managers_to_set_up`:
+        Maps a config to the missing package manager that it needs first.
+
+    - `skipped_configs`:
+        Configs whose program is missing on a machine where nothing is installed.
     """
 
-    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption]
+    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption | None]
     package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager]
+    skipped_configs: tuple[config_inventory.ConfigName, ...]
     problems: tuple[str, ...]
 
 
@@ -58,7 +76,13 @@ def build_setup_plan(
         state=state,
         profile=profile,
     )
-    problems = list(install_choices.problems)
+    problems = [
+        *_find_platform_problems(
+            state=state,
+            profile=profile,
+        ),
+        *install_choices.problems,
+    ]
     dependencies_by_name = _get_dependencies(
         selected_configs=selected_configs,
         install_choices=install_choices,
@@ -75,9 +99,57 @@ def build_setup_plan(
         ordered_names=ordered_names,
         selected_configs=selected_configs,
         install_choices=install_choices,
-        state=state,
+        profile=profile,
     )
-    return setup_plan.SetupPlan(actions=actions)
+    target_problems = _find_repeated_targets(actions=actions)
+    targets_are_repeated = len(target_problems) > 0
+    if targets_are_repeated:
+        raise config_problems.ConfigProblemsError(problems=target_problems)
+    return setup_plan.SetupPlan(
+        actions=actions,
+        skipped_configs=install_choices.skipped_configs,
+    )
+
+
+##
+## === PROBLEMS
+##
+
+
+def _find_platform_problems(
+    *,
+    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
+) -> tuple[str, ...]:
+    """Return a problem if the profile is for another operating system or distribution."""
+    wrong_tags = [
+        _tag for _tag in profile.platform_tags
+        if (_tag in detect_system_state.DETECTABLE_PLATFORM_TAGS) and (_tag not in state.platform_tags)
+    ]
+    wrong_tags_were_found = len(wrong_tags) > 0
+    if wrong_tags_were_found:
+        joined_tags = ", ".join(f"`{_tag}`" for _tag in wrong_tags)
+        return (f"the profile is for {joined_tags}, which this machine is not.",)
+    else:
+        return ()
+
+
+def _find_repeated_targets(
+    *,
+    actions: tuple[setup_plan.PlannedAction, ...],
+) -> tuple[str, ...]:
+    """Return a problem for each target that more than one link would use."""
+    sources_by_target: dict[str, list[str]] = {}
+    for action in actions:
+        if action.link is not None:
+            sources_by_target.setdefault(action.link.target_path, []).append(action.link.source_path)
+    problems: list[str] = []
+    for target_path, source_paths in sorted(sources_by_target.items()):
+        target_is_repeated = len(source_paths) > 1
+        if target_is_repeated:
+            joined_sources = ", ".join(source_paths)
+            problems.append(f"more than one link would be made at `{target_path}`: {joined_sources}.")
+    return tuple(problems)
 
 
 ##
@@ -91,11 +163,29 @@ def _choose_install_options(
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
 ) -> _InstallChoices:
-    """Choose an install option for every config; one that can't be installed becomes a problem instead."""
-    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption] = {}
+    """
+    Choose an install option for every config that needs one.
+
+    A program that is missing and can't be installed is a problem, except on HPC machines, where
+    nothing is ever installed and the config is skipped.
+    """
+    option_by_name: dict[config_inventory.ConfigName, config_manifest.InstallOption | None] = {}
+    skipped_configs: list[config_inventory.ConfigName] = []
     package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager] = {}
     problems: list[str] = []
     for config in selected_configs.configs:
+        platform_is_supported = any(
+            choose_install_option.check_platform_matches(
+                when=_option.when,
+                platform_tags=profile.platform_tags,
+            ) for _option in config.manifest.install_options
+        )
+        if not platform_is_supported:
+            problems.append(_describe_missing_option(config=config))
+            continue
+        if config.config_name in state.installed_configs:
+            option_by_name[config.config_name] = None
+            continue
         install_option = choose_install_option.choose_install_option(
             install_options=config.manifest.install_options,
             state=state,
@@ -104,6 +194,12 @@ def _choose_install_options(
         if install_option is None:
             problems.append(_describe_missing_option(config=config))
             continue
+        if install_option.kind is config_manifest.InstallKind.CONFIG_ONLY:
+            option_by_name[config.config_name] = None
+            continue
+        if NO_INSTALLS_PLATFORM_TAG in profile.platform_tags:
+            skipped_configs.append(config.config_name)
+            continue
         package_manager = choose_install_option.get_package_manager(install_option=install_option)
         availability = choose_install_option.get_availability(
             package_manager=package_manager,
@@ -111,9 +207,7 @@ def _choose_install_options(
             profile=profile,
         )
         if availability is choose_install_option.Availability.MISSING:
-            problems.append(
-                f"`{config.config_name}` needs `{package_manager}`, which is not installed and not in the profile."
-            )
+            problems.append(_describe_missing_package_manager(config=config))
             continue
         if (package_manager is not None) and (availability is choose_install_option.Availability.NEEDS_SETUP):
             package_managers_to_set_up[config.config_name] = package_manager
@@ -121,8 +215,22 @@ def _choose_install_options(
     return _InstallChoices(
         option_by_name=option_by_name,
         package_managers_to_set_up=package_managers_to_set_up,
+        skipped_configs=tuple(skipped_configs),
         problems=tuple(problems),
     )
+
+
+def _describe_missing_package_manager(
+    *,
+    config: config_inventory.Config,
+) -> str:
+    package_manager_names: list[str] = []
+    for install_option in config.manifest.install_options:
+        package_manager = choose_install_option.get_package_manager(install_option=install_option)
+        if package_manager is not None:
+            package_manager_names.append(f"`{package_manager}`")
+    joined_names = ", ".join(package_manager_names)
+    return f"`{config.config_name}` is not installed, and needs a package manager that is not here: {joined_names}."
 
 
 def _describe_missing_option(
@@ -176,10 +284,10 @@ def _plan_actions(
     ordered_names: tuple[config_inventory.ConfigName, ...],
     selected_configs: config_inventory.SelectedConfigs,
     install_choices: _InstallChoices,
-    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
 ) -> tuple[setup_plan.PlannedAction, ...]:
     """
-    Plan each config in turn: its plain packages, its own install, then its links.
+    Plan each config in turn: its plain packages, its own install, then its files, links and setup steps.
 
     A package that several configs need is installed once, before the first of them. Alternatives
     that the profile did not choose are unlinked at the end.
@@ -187,8 +295,12 @@ def _plan_actions(
     actions: list[setup_plan.PlannedAction] = []
     planned_packages: set[str] = set()
     for config_name in ordered_names:
-        manifest = selected_configs[config_name].manifest
-        packages = {_dependency for _dependency in manifest.dependencies if _dependency not in selected_configs}
+        config = selected_configs[config_name]
+        manifest = config.manifest
+        if NO_INSTALLS_PLATFORM_TAG in profile.platform_tags:
+            packages: set[str] = set()
+        else:
+            packages = {_dependency for _dependency in manifest.dependencies if _dependency not in selected_configs}
         for package in sorted(packages - planned_packages):
             actions.append(
                 setup_plan.PlannedAction(
@@ -198,25 +310,25 @@ def _plan_actions(
             )
         planned_packages.update(packages)
         install_option = install_choices.option_by_name[config_name]
-        if install_option.kind is not config_manifest.InstallKind.CONFIG_ONLY:
+        if install_option is not None:
             actions.append(
                 setup_plan.PlannedAction(
                     kind=setup_plan.ActionKind.INSTALL,
                     config_name=config_name,
                 ),
             )
-        for link in manifest.links:
-            platform_matches = choose_install_option.check_platform_matches(
-                when=link.when,
-                platform_tags=state.platform_tags,
-            )
-            if platform_matches:
-                actions.append(
-                    setup_plan.PlannedAction(
-                        kind=setup_plan.ActionKind(link.mode.value),
-                        config_name=config_name,
-                    ),
-                )
+        actions.extend(
+            _plan_files(
+                config=config,
+                profile=profile,
+            ),
+        )
+        actions.extend(
+            _plan_setup_steps(
+                config=config,
+                profile=profile,
+            ),
+        )
     for config_name in selected_configs.configs_to_unlink:
         actions.append(
             setup_plan.PlannedAction(
@@ -225,6 +337,75 @@ def _plan_actions(
             ),
         )
     return tuple(actions)
+
+
+def _plan_files(
+    *,
+    config: config_inventory.Config,
+    profile: system_profile.SystemProfile,
+) -> list[setup_plan.PlannedAction]:
+    """Plan the generated files of a config, then its links, which may point to them."""
+    actions = [
+        setup_plan.PlannedAction(
+            kind=setup_plan.ActionKind.GENERATE,
+            config_name=config.config_name,
+            generated_file=config_manifest.GeneratedFile(
+                source_path=config_inventory.get_repo_path(
+                    config=config,
+                    path=_file.source_path,
+                ),
+                output_path=config_inventory.get_repo_path(
+                    config=config,
+                    path=_file.output_path,
+                ),
+            ),
+        ) for _file in config.manifest.generated_files
+    ]
+    for link in config.manifest.links:
+        platform_matches = choose_install_option.check_platform_matches(
+            when=link.when,
+            platform_tags=profile.platform_tags,
+        )
+        if platform_matches:
+            action = setup_plan.PlannedAction(
+                kind=setup_plan.ActionKind(link.mode.value),
+                config_name=config.config_name,
+                link=setup_plan.PlannedLink(
+                    source_path=config_inventory.get_repo_path(
+                        config=config,
+                        path=link.source_path,
+                    ),
+                    target_path=link.target_path,
+                    requires_sudo=link.requires_sudo,
+                ),
+            )
+            actions.append(action)
+    return actions
+
+
+def _plan_setup_steps(
+    *,
+    config: config_inventory.Config,
+    profile: system_profile.SystemProfile,
+) -> list[setup_plan.PlannedAction]:
+    """Plan the setup steps of a config; the login shell is left alone if the profile says so."""
+    actions: list[setup_plan.PlannedAction] = []
+    for setup_step in config.manifest.setup_steps:
+        platform_matches = choose_install_option.check_platform_matches(
+            when=setup_step.when,
+            platform_tags=profile.platform_tags,
+        )
+        step_is_turned_off = (
+            setup_step.kind is config_manifest.SetupStepKind.SET_LOGIN_SHELL and not profile.set_login_shell
+        )
+        if platform_matches and not step_is_turned_off:
+            action = setup_plan.PlannedAction(
+                kind=setup_plan.ActionKind.SETUP_STEP,
+                config_name=config.config_name,
+                setup_step=setup_step,
+            )
+            actions.append(action)
+    return actions
 
 
 ## } MODULE

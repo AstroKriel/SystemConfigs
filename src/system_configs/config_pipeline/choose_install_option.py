@@ -48,7 +48,6 @@ def choose_install_option(
         for _option in install_options
         if _check_option_is_allowed(
             install_option=_option,
-            state=state,
             profile=profile,
         )
     ]
@@ -88,8 +87,6 @@ def get_availability(
         return Availability.USABLE
     elif package_manager in state.package_managers:
         return Availability.USABLE
-    elif package_manager in package_managers.SYSTEM_PACKAGE_MANAGERS:
-        return Availability.USABLE
     elif package_manager in profile.package_managers:
         return Availability.NEEDS_SETUP
     else:
@@ -118,12 +115,11 @@ def check_platform_matches(
 def _check_option_is_allowed(
     *,
     install_option: config_manifest.InstallOption,
-    state: system_state.SystemState,
     profile: system_profile.SystemProfile,
 ) -> bool:
     platform_matches = check_platform_matches(
         when=install_option.when,
-        platform_tags=state.platform_tags,
+        platform_tags=profile.platform_tags,
     )
     package_manager = get_package_manager(install_option=install_option)
     return platform_matches and (package_manager not in profile.exclude_package_managers)
