@@ -1,0 +1,15 @@
+{
+  "~/.config/ghostty": "configs/tools/ghostty",
+  "~/.config/tmux": "configs/tools/tmux",
+  "~/.config/yazi": "configs/tools/yazi",
+  "~/.config/zed/keymap.json": "configs/editors/zed/keymap.json",
+  "~/.config/zed/settings.json": "configs/editors/zed/settings.json",
+  "~/.shell_aliases": "configs/shell/common/shell_aliases",
+  "~/.shell_functions": "configs/shell/common/shell_functions",
+  "~/.shell_options": "configs/shell/common/shell_options",
+  "~/.shell_paths": "configs/shell/common/shell_paths",
+  "~/.zsh_options": "configs/shell/zsh/zsh_options",
+  "~/.zsh_prompt": "configs/shell/zsh/zsh_prompt",
+  "~/.zshrc": "configs/shell/zsh/zshrc",
+  "~/Library/KeyBindings/DefaultKeyBinding.dict": "configs/system/pc/macos/disable-navigation-keys.dict"
+}
