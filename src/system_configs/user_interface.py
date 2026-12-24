@@ -33,6 +33,7 @@ from system_configs.config_pipeline import machine_paths
 from system_configs.config_pipeline import merge_jsonc_files
 from system_configs.config_pipeline import select_configs
 from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import setup_steps
 from system_configs.config_pipeline import system_profile
 
 ##
@@ -351,17 +352,19 @@ def _show_installs(
     )
 
 
-def _show_setup_steps(
+def _show_pending_steps(
     *,
-    plan: setup_plan.SetupPlan,
+    pending_steps: tuple[setup_steps.PendingStep, ...],
 ) -> None:
-    for action in plan.actions:
-        if action.setup_step is not None:
-            joined_arguments = " ".join(action.setup_step.arguments.values())
-            manage_log.log_note(
-                f"`{action.subject}`: setup step, which is not checked or run yet: "
-                f"{action.setup_step.kind.value} {joined_arguments}",
-            )
+    """List each setup step that is not done, with the exact commands that would do it."""
+    for pending_step in pending_steps:
+        cmds_by_number = {
+            str(_cmd_index + 1): shlex.join(_cmd) for _cmd_index, _cmd in enumerate(pending_step.cmds)
+        }
+        manage_log.log_note(
+            f"`{pending_step.config_name}`: setup step is not done: {pending_step.description}",
+            items=cmds_by_number,
+        )
 
 
 ##
@@ -417,29 +420,30 @@ def _apply_differences(
         )
 
 
-def _ask_and_install(
+def _ask_to_change_machine(
     *,
     install_actions: tuple[setup_plan.PlannedAction, ...],
-    selected_configs: config_inventory.SelectedConfigs,
-) -> tuple[str, ...] | None:
-    """Install after a yes, and return the names that failed; `None` when the answer is no."""
-    installs_are_planned = len(install_actions) > 0
-    if not installs_are_planned:
-        return ()
+    pending_steps: tuple[setup_steps.PendingStep, ...],
+) -> bool:
+    """Show the installs and setup steps, and return whether the user agrees; `True` when there are none."""
+    descriptions: list[str] = []
+    num_installs = len(install_actions)
+    num_pending_steps = len(pending_steps)
+    if num_installs > 0:
+        descriptions.append(f"install {num_installs} packages")
+    if num_pending_steps > 0:
+        descriptions.append(f"run {num_pending_steps} setup steps")
+    nothing_to_ask = len(descriptions) == 0
+    if nothing_to_ask:
+        return True
     _show_installs(install_actions=install_actions)
+    _show_pending_steps(pending_steps=pending_steps)
     is_dry_run = manage_cli.get_built_in_params().dry_run
     if is_dry_run:
-        is_confirmed = True
-    else:
-        is_confirmed = manage_log.ask(
-            f"install these {len(install_actions)} packages, then link the configs?",
-            input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
-        )
-    if not is_confirmed:
-        return None
-    return install_packages.install_packages(
-        install_actions=install_actions,
-        selected_configs=selected_configs,
+        return True
+    return manage_log.ask(
+        f"{' and '.join(descriptions)}, and link the configs?",
+        input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
     )
 
 
@@ -456,12 +460,46 @@ def _leave_out_configs(
     )
 
 
+def _run_pending_steps(
+    *,
+    plan: setup_plan.SetupPlan,
+    selected_configs: config_inventory.SelectedConfigs,
+    paths: machine_paths.MachinePaths,
+) -> tuple[tuple[setup_steps.PendingStep, ...], tuple[setup_steps.PendingStep, ...]]:
+    """
+    Run the setup steps that are not done, and return those that were run and those that failed.
+
+    This looks again at what is not done, since the paths of a program are only known once it is
+    installed. A step also fails when its commands ran but it still is not done.
+    """
+    pending_steps = setup_steps.find_pending_steps(
+        plan=plan,
+        selected_configs=selected_configs,
+        paths=paths,
+    )
+    failed_steps = setup_steps.run_steps(pending_steps=pending_steps)
+    steps_were_run = (len(pending_steps) > 0) and (not manage_cli.get_built_in_params().dry_run)
+    if steps_were_run:
+        failed_steps = setup_steps.find_pending_steps(
+            plan=plan,
+            selected_configs=selected_configs,
+            paths=paths,
+        )
+        steps_need_new_login = any(_step.needs_new_login for _step in pending_steps if _step not in failed_steps)
+        if steps_need_new_login:
+            manage_log.log_note("log out and back in for every setup step to take effect")
+    return pending_steps, failed_steps
+
+
 def _log_applied(
     *,
     differences: _Differences,
     paths: machine_paths.MachinePaths,
+    num_installs: int = 0,
+    num_steps: int = 0,
 ) -> None:
-    if differences.num_differences == 0:
+    num_changes = differences.num_differences + num_installs + num_steps
+    if num_changes == 0:
         manage_log.log_outcome(
             "everything was already in place",
             status=manage_log.OutcomeStatus.SKIPPED,
@@ -476,6 +514,8 @@ def _log_applied(
                 "links already in place": len(differences.compared_links) - len(differences.links_to_make),
                 "links removed": len(differences.links_to_remove),
                 "files generated": len(differences.outdated_files),
+                "packages installed": num_installs,
+                "setup steps done": num_steps,
                 "link record": paths.link_record_path,
             },
         )
@@ -544,7 +584,12 @@ def check() -> None:
     )
     install_actions = install_packages.get_install_actions(plan=plan)
     _show_installs(install_actions=install_actions)
-    _show_setup_steps(plan=plan)
+    pending_steps = setup_steps.find_pending_steps(
+        plan=plan,
+        selected_configs=selected_configs,
+        paths=paths,
+    )
+    _show_pending_steps(pending_steps=pending_steps)
     _show_differences(differences=differences)
     _show_what_is_left_out(
         plan=plan,
@@ -562,6 +607,7 @@ def check() -> None:
             "links to remove": len(differences.links_to_remove),
             "files to generate": len(differences.outdated_files),
             "packages to install": len(install_actions),
+            "setup steps to run": len(pending_steps),
         },
     )
 
@@ -575,6 +621,8 @@ def apply(
     _ensure_changes_are_allowed(paths=paths)
     inventory = _load_inventory()
     profile = _load_profile(paths=paths)
+    if not paths.home_is_real:
+        manage_log.log_note("the home folder is not the real one, so nothing outside it is installed or set up")
     selected_configs = select_configs.select_configs(
         inventory=inventory,
         profile=profile,
@@ -583,7 +631,7 @@ def apply(
         selected_configs=selected_configs,
         state=detect_system_state.detect_system_state(configs=selected_configs.configs),
         profile=profile,
-        links_only=links_only,
+        links_only=links_only or (not paths.home_is_real),
     )
     ## this finds every problem with the links, so that nothing is installed if there is one.
     _find_differences(
@@ -595,22 +643,35 @@ def apply(
         inventory=inventory,
         paths=paths,
     )
-    failed_names = _ask_and_install(
-        install_actions=install_packages.get_install_actions(plan=plan),
-        selected_configs=selected_configs,
+    install_actions = install_packages.get_install_actions(plan=plan)
+    is_confirmed = _ask_to_change_machine(
+        install_actions=install_actions,
+        pending_steps=setup_steps.find_pending_steps(
+            plan=plan,
+            selected_configs=selected_configs,
+            paths=paths,
+        ),
     )
-    if failed_names is None:
+    if not is_confirmed:
         manage_log.log_outcome(
-            "nothing was changed; use `--links-only` to link without installing",
+            "nothing was changed; use `--links-only` to only link the configs",
             status=manage_log.OutcomeStatus.SKIPPED,
         )
         return
+    failed_names = install_packages.install_packages(
+        install_actions=install_actions,
+        selected_configs=selected_configs,
+    )
+    blocked_configs = install_packages.find_blocked_configs(
+        failed_names=failed_names,
+        selected_configs=selected_configs,
+    )
+    num_installs = len(
+        [_action for _action in install_actions if _action.subject not in (*failed_names, *blocked_configs)],
+    )
     plan = _leave_out_configs(
         plan=plan,
-        config_names=install_packages.find_blocked_configs(
-            failed_names=failed_names,
-            selected_configs=selected_configs,
-        ),
+        config_names=blocked_configs,
     )
     ## an install may have put files where the links go, so this looks again.
     differences = _find_differences(
@@ -632,15 +693,41 @@ def apply(
         selected_configs=selected_configs,
         paths=paths,
     )
-    _show_setup_steps(plan=plan)
+    steps_run, failed_steps = _run_pending_steps(
+        plan=plan,
+        selected_configs=selected_configs,
+        paths=paths,
+    )
     _log_applied(
         differences=differences,
         paths=paths,
+        num_installs=num_installs,
+        num_steps=len(steps_run) - len(failed_steps),
     )
-    an_install_failed = len(failed_names) > 0
-    if an_install_failed:
+    _ensure_nothing_failed(
+        failed_names=failed_names,
+        failed_steps=failed_steps,
+    )
+
+
+def _ensure_nothing_failed(
+    *,
+    failed_names: tuple[str, ...],
+    failed_steps: tuple[setup_steps.PendingStep, ...],
+) -> None:
+    """End the run with one error that names every install and setup step that failed."""
+    failures: list[str] = []
+    installs_failed = len(failed_names) > 0
+    if installs_failed:
         joined_names = ", ".join(f"`{_name}`" for _name in failed_names)
-        raise RuntimeError(f"these could not be installed, so what needs them was not linked: {joined_names}.")
+        failures.append(f"these could not be installed, so what needs them was not linked: {joined_names}")
+    steps_failed = len(failed_steps) > 0
+    if steps_failed:
+        joined_steps = ", ".join(f"`{_step.description}` of `{_step.config_name}`" for _step in failed_steps)
+        failures.append(f"these setup steps are still not done: {joined_steps}")
+    something_failed = installs_failed or steps_failed
+    if something_failed:
+        raise RuntimeError(f"{'; '.join(failures)}.")
 
 
 def link(
@@ -755,12 +842,12 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
             cmds=[
                 manage_cli.Command(
                     name="apply",
-                    description="install what is missing, after asking, then link every config in the profile",
+                    description="install and set up what is missing, after asking, and link every config in the profile",
                     fn=apply,
                     args=[
                         cmd_args.FlagArgument(
                             long_arg_name="links-only",
-                            description="link every config without installing anything",
+                            description="link every config, without installs or setup steps",
                         ),
                     ],
                 ),

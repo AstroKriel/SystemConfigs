@@ -47,10 +47,16 @@ output="$(run_tool check)"
 echo "${output}"
 check_output_has "links to make = 0"
 check_output_has "packages to install = 0"
+check_output_has "setup steps to run = 0"
 
 echo "== the programs start with their configs"
 zsh -i -c 'echo "zsh started"' < /dev/null
 tmux -V
+## tpm sets this once tmux.conf has started it.
+tmux -L try new-session -d "sleep 60"
+sleep 5
+tmux -L try show-environment -g TMUX_PLUGIN_MANAGER_PATH
+tmux -L try kill-server
 
 echo "== unlink puts everything back"
 record_path="${HOME}/.local/state/system-configs/link-record.json"

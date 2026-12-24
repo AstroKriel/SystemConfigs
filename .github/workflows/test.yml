@@ -51,7 +51,7 @@ jobs:
     container: archlinux:latest
     timeout-minutes: 45
     steps:
-      - run: pacman -Syu --noconfirm base-devel git sudo
+      - run: pacman -Syu --noconfirm base-devel dbus git sudo
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
       ## paru refuses to run as root, so the rest runs as a user who can use sudo without a password.
@@ -70,7 +70,8 @@ jobs:
               cd paru-bin
               makepkg --syncdeps --install --noconfirm
           '
-      - run: sudo --login --user=tester env CI=true PAGER=cat /home/tester/SystemConfigs/.github/scripts/try_apply.sh arch-x11
+      ## desktop settings are kept by a program that is reached through a D-Bus session.
+      - run: sudo --login --user=tester env CI=true PAGER=cat dbus-run-session -- /home/tester/SystemConfigs/.github/scripts/try_apply.sh arch-x11
 
   ## one job for both, since macOS machines are the scarcest.
   test-and-apply-macos:
