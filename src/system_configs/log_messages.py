@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, NoReturn
 
 ## local
-from local_helpers import project_dirs
+from system_configs import project_dirs
 
 ##
 ## === MODULE CONFIG

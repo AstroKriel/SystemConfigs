@@ -5,13 +5,13 @@
 ##
 
 ## local
-from local_helpers.config_pipeline import capability_map
-from local_helpers.config_pipeline import config_plan
-from local_helpers.config_pipeline import config_profile
-from local_helpers.config_pipeline import config_registry
-from local_helpers.config_pipeline import config_spec
-from local_helpers.config_pipeline import errors
-from local_helpers.config_pipeline import system_descriptor as system_descriptor_module
+from system_configs.config_pipeline import capability_map
+from system_configs.config_pipeline import config_plan
+from system_configs.config_pipeline import config_profile
+from system_configs.config_pipeline import config_registry
+from system_configs.config_pipeline import config_spec
+from system_configs.config_pipeline import errors
+from system_configs.config_pipeline import system_descriptor as system_descriptor_module
 
 ##
 ## === RESOLVE

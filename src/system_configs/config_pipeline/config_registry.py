@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import TypeAlias
 
 ## local
-from local_helpers.config_pipeline import config_spec
+from system_configs.config_pipeline import config_spec
 
 ##
 ## === TYPE ALIASES

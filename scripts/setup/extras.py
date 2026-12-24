@@ -11,8 +11,8 @@ from typing import cast
 ## local
 from scripts.setup._extras.config import ExtraConfig
 from scripts.setup._extras import arch_x11, hpc, macos, pc
-from local_helpers import load_profiles
-from local_helpers import log_messages, apply_shell_actions
+from system_configs import load_profiles
+from system_configs import log_messages, apply_shell_actions
 
 ##
 ## === EXTRA REGISTRY

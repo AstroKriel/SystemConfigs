@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 
 ## local
-from local_helpers.config_pipeline import config_spec
-from local_helpers.config_pipeline import errors
+from system_configs.config_pipeline import config_spec
+from system_configs.config_pipeline import errors
 
 ##
 ## === FIXTURES

@@ -12,8 +12,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 ## local
-from local_helpers.config_pipeline import capability_map
-from local_helpers.config_pipeline import system_descriptor
+from system_configs.config_pipeline import capability_map
+from system_configs.config_pipeline import system_descriptor
 
 ##
 ## === DETECT

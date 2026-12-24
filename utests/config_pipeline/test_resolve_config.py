@@ -10,14 +10,14 @@ import unittest
 from pathlib import Path
 
 ## local
-from local_helpers.config_pipeline import config_plan
-from local_helpers.config_pipeline import config_profile
-from local_helpers.config_pipeline import config_registry
-from local_helpers.config_pipeline import config_spec
-from local_helpers.config_pipeline import errors
-from local_helpers.config_pipeline import filter_config
-from local_helpers.config_pipeline import resolve_config
-from local_helpers.config_pipeline import system_descriptor
+from system_configs.config_pipeline import config_plan
+from system_configs.config_pipeline import config_profile
+from system_configs.config_pipeline import config_registry
+from system_configs.config_pipeline import config_spec
+from system_configs.config_pipeline import errors
+from system_configs.config_pipeline import filter_config
+from system_configs.config_pipeline import resolve_config
+from system_configs.config_pipeline import system_descriptor
 
 ##
 ## === HELPERS

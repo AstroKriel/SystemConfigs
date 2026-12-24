@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import cast
 
 ## local
-from local_helpers import apply_shell_actions, log_messages
-from local_helpers import project_dirs
+from system_configs import apply_shell_actions, log_messages
+from system_configs import project_dirs
 
 ##
 ## === CONFIG

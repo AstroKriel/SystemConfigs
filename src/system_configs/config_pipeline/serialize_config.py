@@ -9,8 +9,8 @@ import json
 from typing import cast
 
 ## local
-from local_helpers.config_pipeline import config_registry
-from local_helpers.config_pipeline import config_spec
+from system_configs.config_pipeline import config_registry
+from system_configs.config_pipeline import config_spec
 
 ##
 ## === DUMP

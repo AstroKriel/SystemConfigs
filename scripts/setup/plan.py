@@ -9,13 +9,13 @@ import argparse
 from pathlib import Path
 
 ## local
-from local_helpers import project_dirs
-from local_helpers.config_pipeline import detect_system
-from local_helpers.config_pipeline import discover_config
-from local_helpers.config_pipeline import errors
-from local_helpers.config_pipeline import filter_config
-from local_helpers.config_pipeline import load_config_profile
-from local_helpers.config_pipeline import resolve_config
+from system_configs import project_dirs
+from system_configs.config_pipeline import detect_system
+from system_configs.config_pipeline import discover_config
+from system_configs.config_pipeline import errors
+from system_configs.config_pipeline import filter_config
+from system_configs.config_pipeline import load_config_profile
+from system_configs.config_pipeline import resolve_config
 
 ##
 ## === SCRIPT CONFIG

@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import cast
 
 ## local
-from local_helpers.config_pipeline import config_profile
-from local_helpers.config_pipeline import errors
+from system_configs.config_pipeline import config_profile
+from system_configs.config_pipeline import errors
 
 ##
 ## === CONSTANTS
@@ -32,7 +32,7 @@ def load_config_profile(
     Parse the pipeline-native profile shape (`ConfigProfile`): a flat TOML of
     string-array subscription and policy fields.
 
-    Distinct from `local_helpers.load_profiles.load_profile`, which reads the
+    Distinct from `system_configs.load_profiles.load_profile`, which reads the
     legacy `SystemProfile` shape (`this-system.toml`: scalar `shell`, extras
     as file paths, no `managers`/`prefer_managers`/`exclude_managers`).
     `overview.md`'s closing note defers migrating the tracked

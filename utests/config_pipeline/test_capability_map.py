@@ -8,7 +8,7 @@
 import unittest
 
 ## local
-from local_helpers.config_pipeline import capability_map
+from system_configs.config_pipeline import capability_map
 
 ##
 ## === TEST SUITE

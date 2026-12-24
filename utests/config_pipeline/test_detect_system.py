@@ -8,8 +8,8 @@
 import unittest
 
 ## local
-from local_helpers.config_pipeline import detect_system
-from local_helpers.config_pipeline import system_descriptor
+from system_configs.config_pipeline import detect_system
+from system_configs.config_pipeline import system_descriptor
 
 ##
 ## === TEST SUITE
