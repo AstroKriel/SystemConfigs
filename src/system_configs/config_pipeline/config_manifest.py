@@ -37,6 +37,13 @@ class LinkMode(str, Enum):
     COPY = "copy"
 
 
+class GenerateKind(str, Enum):
+    """How the content of a generated file is made."""
+
+    MERGE_JSONC = "merge-jsonc"
+    INDEX_RULES = "index-rules"
+
+
 class SetupStepKind(str, Enum):
     """A one-time change that is neither a link nor a package."""
 
@@ -161,13 +168,19 @@ class ConfigLink:
 @dataclass(frozen=True)
 class GeneratedFile:
     """
-    A file built by merging the `*.jsonc` files of a folder, in order of name.
+    A file built from the files of a folder.
 
     Both paths are relative to the folder of the config. A link then names `output_path` as its source.
+
+    Fields
+    ---
+    - `kind`:
+        Either the `*.jsonc` files are merged in order of name, or an index lists the rule files.
     """
 
     source_path: str
     output_path: str
+    kind: GenerateKind = GenerateKind.MERGE_JSONC
 
     def __post_init__(
         self,

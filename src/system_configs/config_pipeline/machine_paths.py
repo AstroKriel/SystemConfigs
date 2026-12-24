@@ -73,6 +73,18 @@ class MachinePaths:
             return Path(target)
 
 
+    def get_shown_path(
+        self,
+        *,
+        path: Path,
+    ) -> str:
+        """Return a path as the user would write it, with `~` for the home folder."""
+        if path.is_relative_to(self.home_dir):
+            return f"~/{path.relative_to(self.home_dir)}"
+        else:
+            return str(path)
+
+
 ##
 ## === FIND
 ##
