@@ -485,9 +485,9 @@ def _run_pending_steps(
             selected_configs=selected_configs,
             paths=paths,
         )
-    steps_need_new_login = any(_step.needs_new_login for _step in pending_steps if _step not in failed_steps)
-    if steps_need_new_login:
-        manage_log.log_note("log out and back in for every setup step to take effect")
+        steps_need_new_login = any(_step.needs_new_login for _step in pending_steps if _step not in failed_steps)
+        if steps_need_new_login:
+            manage_log.log_note("log out and back in for every setup step to take effect")
     return pending_steps, failed_steps
 
 
