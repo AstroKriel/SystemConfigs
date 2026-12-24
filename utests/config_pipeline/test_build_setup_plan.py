@@ -115,6 +115,7 @@ def _build_plan(
     platform_tags: tuple[str, ...] = (),
     present: tuple[str, ...] = (),
     installed: tuple[str, ...] = (),
+    links_only: bool = False,
 ) -> setup_plan.SetupPlan:
     inventory = make_configs.make_inventory(
         test_case=test_case,
@@ -132,6 +133,7 @@ def _build_plan(
             installed_configs=installed,
         ),
         profile=profile,
+        links_only=links_only,
     )
 
 
@@ -257,6 +259,23 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
             installed=("tmux",),
         )
         self.assertEqual(_summarise_plan(plan=plan), ["link tmux"])
+
+    def test_links_only_leaves_out_installs_and_setup_steps(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={
+                "conky": CONKY_MANIFEST,
+                "zsh": ZSH_MANIFEST,
+            },
+            profile=system_profile.SystemProfile(
+                shell="zsh",
+                extras=("conky",),
+            ),
+            links_only=True,
+        )
+        self.assertEqual({_action.kind for _action in plan.actions}, {setup_plan.ActionKind.LINK})
 
     def test_missing_program_is_skipped_on_hpc(
         self,

@@ -64,9 +64,13 @@ def build_setup_plan(
     selected_configs: config_inventory.SelectedConfigs,
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
+    links_only: bool = False,
 ) -> setup_plan.SetupPlan:
     """
     Work out the actions that would set this machine up, in order.
+
+    With `links_only`, the plan has no installs and no setup steps, and a missing program or package
+    manager is not a problem.
 
     Raises every problem together, and never returns part of a plan. The same inputs always give the
     same plan.
@@ -75,6 +79,7 @@ def build_setup_plan(
         selected_configs=selected_configs,
         state=state,
         profile=profile,
+        links_only=links_only,
     )
     problems = [
         *_find_platform_problems(
@@ -100,6 +105,7 @@ def build_setup_plan(
         selected_configs=selected_configs,
         install_choices=install_choices,
         profile=profile,
+        links_only=links_only,
     )
     target_problems = _find_repeated_targets(actions=actions)
     targets_are_repeated = len(target_problems) > 0
@@ -162,6 +168,7 @@ def _choose_install_options(
     selected_configs: config_inventory.SelectedConfigs,
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
+    links_only: bool,
 ) -> _InstallChoices:
     """
     Choose an install option for every config that needs one.
@@ -173,6 +180,7 @@ def _choose_install_options(
     skipped_configs: list[config_inventory.ConfigName] = []
     package_managers_to_set_up: dict[config_inventory.ConfigName, package_managers.PackageManager] = {}
     problems: list[str] = []
+    installs_are_managed_by_others = NO_INSTALLS_PLATFORM_TAG in profile.platform_tags
     for config in selected_configs.configs:
         platform_is_supported = any(
             choose_install_option.check_platform_matches(
@@ -183,7 +191,8 @@ def _choose_install_options(
         if not platform_is_supported:
             problems.append(_describe_missing_option(config=config))
             continue
-        if config.config_name in state.installed_configs:
+        install_is_left_out = links_only and not installs_are_managed_by_others
+        if install_is_left_out or (config.config_name in state.installed_configs):
             option_by_name[config.config_name] = None
             continue
         install_option = choose_install_option.choose_install_option(
@@ -197,7 +206,7 @@ def _choose_install_options(
         if install_option.kind is config_manifest.InstallKind.CONFIG_ONLY:
             option_by_name[config.config_name] = None
             continue
-        if NO_INSTALLS_PLATFORM_TAG in profile.platform_tags:
+        if installs_are_managed_by_others:
             skipped_configs.append(config.config_name)
             continue
         package_manager = choose_install_option.get_package_manager(install_option=install_option)
@@ -285,6 +294,7 @@ def _plan_actions(
     selected_configs: config_inventory.SelectedConfigs,
     install_choices: _InstallChoices,
     profile: system_profile.SystemProfile,
+    links_only: bool,
 ) -> tuple[setup_plan.PlannedAction, ...]:
     """
     Plan each config in turn: its plain packages, its own install, then its files, links and setup steps.
@@ -297,7 +307,7 @@ def _plan_actions(
     for config_name in ordered_names:
         config = selected_configs[config_name]
         manifest = config.manifest
-        if NO_INSTALLS_PLATFORM_TAG in profile.platform_tags:
+        if links_only or (NO_INSTALLS_PLATFORM_TAG in profile.platform_tags):
             packages: set[str] = set()
         else:
             packages = {_dependency for _dependency in manifest.dependencies if _dependency not in selected_configs}
@@ -318,17 +328,18 @@ def _plan_actions(
                 ),
             )
         actions.extend(
-            _plan_files(
+            plan_files(
                 config=config,
                 profile=profile,
             ),
         )
-        actions.extend(
-            _plan_setup_steps(
-                config=config,
-                profile=profile,
-            ),
-        )
+        if not links_only:
+            actions.extend(
+                _plan_setup_steps(
+                    config=config,
+                    profile=profile,
+                ),
+            )
     for config_name in selected_configs.configs_to_unlink:
         actions.append(
             setup_plan.PlannedAction(
@@ -339,7 +350,7 @@ def _plan_actions(
     return tuple(actions)
 
 
-def _plan_files(
+def plan_files(
     *,
     config: config_inventory.Config,
     profile: system_profile.SystemProfile,
