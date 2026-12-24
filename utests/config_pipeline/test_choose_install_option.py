@@ -88,6 +88,43 @@ class TestChooseInstallOption_Order(unittest.TestCase):
         )
         self.assertEqual(package_manager, "cargo")
 
+    def test_first_in_the_manifest_wins(
+        self,
+    ) -> None:
+        package_manager = _choose_package_manager(
+            install_options=(
+                _make_package_option(
+                    package_manager="aur",
+                    package="foo",
+                ),
+                _make_package_option(
+                    package_manager="pacman",
+                    package="foo",
+                ),
+            ),
+            present=("pacman", "aur"),
+        )
+        self.assertEqual(package_manager, "aur")
+
+    def test_preferred_package_manager_beats_the_manifest_order(
+        self,
+    ) -> None:
+        package_manager = _choose_package_manager(
+            install_options=(
+                _make_package_option(
+                    package_manager="aur",
+                    package="foo",
+                ),
+                _make_package_option(
+                    package_manager="pacman",
+                    package="foo",
+                ),
+            ),
+            present=("pacman", "aur"),
+            profile=system_profile.SystemProfile(prefer_package_managers=("pacman",)),
+        )
+        self.assertEqual(package_manager, "pacman")
+
     def test_missing_package_manager_loses_to_present_ones(
         self,
     ) -> None:
