@@ -11,11 +11,16 @@ How to structure a LaTeX project, covering file layout, figures, tables, bibliog
 ├── main.tex
 ├── response.tex
 ├── header/
-│   ├── imports.tex
-│   ├── aliases.tex
+│   ├── header.tex
+│   ├── core.tex
+│   ├── paper.tex
 │   ├── refs.bib
-│   ├── <journal>.cls
-│   └── <journal>.bst
+│   ├── modules/
+│   │   └── <module>.tex
+│   └── journal/
+│       ├── style.tex
+│       ├── <journal>.cls
+│       └── <journal>.bst
 ├── figures/
 │   ├── results/
 │   │   └── <name>.pdf
@@ -29,22 +34,30 @@ How to structure a LaTeX project, covering file layout, figures, tables, bibliog
     └── main.tex
 ```
 
-- `main.tex` holds the document class declaration, `\input{header/imports}`, `\input{header/aliases}`, and all paper content.
+- `main.tex` holds the document class declaration, `\usepackage{import}`, `\subimport{header/}{header}`, and all paper content.
 - Content is not split into per-section files.
 
 ---
 
 ## Header Directory
 
+A new paper copies its header from `<latex-templates>/templates/`, where `<latex-templates>` is a clone of the LatexTemplates repo; its README lists the commands. A paper that already has `imports.tex` and `aliases.tex` keeps them.
+
 | File | Purpose |
 |---|---|
-| `imports.tex` | package imports |
-| `aliases.tex` | custom macros and commands |
+| `header.tex` | the list of what this paper loads, in order: a font, `core.tex`, the modules it names itself, `links.tex`, `journal/style.tex`, and `paper.tex` |
+| `core.tex` | the list of modules that every paper loads |
+| `modules/` | packages and the macros that need them, one purpose per file; the same for every journal |
+| `journal/` | what the journal decides: `style.tex`, and the class and bibliography style files that TeX Live does not have |
+| `paper.tex` | what belongs to this paper only: citation shortcuts, code names, and one-off symbols |
 | `refs.bib` | bibliography database |
-| `<journal>.cls`, `<journal>.bst` | journal class and bibliography style files |
 
-- Define macros in `aliases.tex`, grouped by purpose with a comment line.
-- Do not define macros inline in `main.tex`.
+- Name only the modules the paper uses in `header.tex`; a package that is not used can still clash with a journal class, or change the layout.
+- Define macros of one paper in `paper.tex`, grouped by purpose with a comment line; do not define them inline in `main.tex`.
+- Change a shared macro for one paper with `\renewcommand` in `paper.tex`; do not edit the copied `core.tex`, `modules/`, or `journal/`.
+- Add a macro or package that other papers will use to `<latex-templates>/templates/modules/`, then copy the file into the paper.
+- Remove `drafting.tex` from the list before submitting, so that LaTeX stops at any `\TODO` that is left.
+- To change journal, replace `journal/`, and the class, title block, and bibliography style in `main.tex`.
 
 ---
 
