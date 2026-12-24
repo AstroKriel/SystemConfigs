@@ -41,7 +41,7 @@ How to structure a LaTeX project, covering file layout, figures, tables, bibliog
 
 ## Header Directory
 
-A new paper copies its header from `<latex-templates>/preamble/`, where `<latex-templates>` is a clone of the LatexTemplates repo; its README lists the commands. A paper that already has `imports.tex` and `aliases.tex` keeps them.
+A new paper copies its header from `<latex-helpers>/preamble/`, where `<latex-helpers>` is a clone of the LaTeXHelpers repo; its README lists the commands. A paper that already has `imports.tex` and `aliases.tex` keeps them.
 
 | File | Purpose |
 |---|---|
@@ -55,7 +55,7 @@ A new paper copies its header from `<latex-templates>/preamble/`, where `<latex-
 - Name only the modules the paper uses in `header.tex`; a package that is not used can still clash with a journal class, or change the layout.
 - Define macros of one paper in `paper.tex`, grouped by purpose with a comment line; do not define them inline in `main.tex`.
 - Change a shared macro for one paper with `\renewcommand` in `paper.tex`; do not edit the copied `core.tex`, `modules/`, or `journal/`.
-- Add a macro or package that other papers will use to `<latex-templates>/preamble/modules/`, then copy the file into the paper.
+- Add a macro or package that other papers will use to `<latex-helpers>/preamble/modules/`, then copy the file into the paper.
 - Remove `drafting.tex` from the list before submitting, so that LaTeX stops at any `\TODO` that is left.
 - To change journal, replace `journal/`, and the class, title block, and bibliography style in `main.tex`.
 
