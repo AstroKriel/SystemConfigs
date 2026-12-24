@@ -57,6 +57,16 @@ when = { package_manager = "pacman" }
 package = "zsh"
 """
 
+PBS_MANIFEST = """
+name = "PBS"
+[[install]]
+kind = "config-only"
+[[link]]
+source = "pbs.sh"
+target = "~/.shell_hpc"
+mode = "link"
+"""
+
 ##
 ## === TEST SUITE
 ##
@@ -121,7 +131,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(shell=("shell-zsh",)),
+            profile=system_profile.SystemProfile(shell="shell-zsh"),
         )
         self.assertEqual(
             selected_configs.config_names,
@@ -140,7 +150,7 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(shell=("shell-zsh",)),
+            profile=system_profile.SystemProfile(shell="shell-zsh"),
         )
         self.assertEqual(
             selected_configs.configs_to_unlink,
@@ -213,6 +223,37 @@ class TestSelectConfigs_Repeatable(unittest.TestCase):
         )
 
 
+class TestSelectConfigs_TodaysProfiles(unittest.TestCase):
+
+    def test_extra_can_be_the_path_of_a_linked_file(
+        self,
+    ) -> None:
+        inventory = make_configs.make_inventory(
+            test_case=self,
+            manifest_texts={"system/hpc": PBS_MANIFEST, "workarounds/fix": PBS_MANIFEST},
+        )
+        for extra, config_name in (("hpc/pbs.sh", "system/hpc"), ("workarounds/fix/pbs.sh", "workarounds/fix")):
+            with self.subTest(extra=extra):
+                selected_configs = select_configs.select_configs(
+                    inventory=inventory,
+                    profile=system_profile.SystemProfile(extras=(extra,)),
+                )
+                self.assertEqual(selected_configs.config_names, (config_name,))
+
+    def test_link_rules_selects_the_rules(
+        self,
+    ) -> None:
+        inventory = make_configs.make_inventory(
+            test_case=self,
+            manifest_texts={"rules": PBS_MANIFEST, "tmux": TMUX_MANIFEST},
+        )
+        selected_configs = select_configs.select_configs(
+            inventory=inventory,
+            profile=system_profile.SystemProfile(link_rules=True),
+        )
+        self.assertEqual(selected_configs.config_names, ("rules",))
+
+
 class TestSelectConfigs_Problems(unittest.TestCase):
 
     def test_unknown_name_is_a_problem(
@@ -246,7 +287,7 @@ class TestSelectConfigs_Problems(unittest.TestCase):
         ) as caught:
             select_configs.select_configs(
                 inventory=inventory,
-                profile=system_profile.SystemProfile(shell=("shell-bash", "shell-zsh")),
+                profile=system_profile.SystemProfile(tools=("shell-bash", "shell-zsh")),
             )
         self.assertEqual(
             caught.exception.problems,

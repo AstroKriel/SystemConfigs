@@ -10,6 +10,7 @@ import unittest
 ## local
 from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import system_state
+from utests.config_pipeline import make_configs
 
 ##
 ## === TEST SUITE
@@ -24,12 +25,10 @@ class TestDetectSystemState_PlatformTags(unittest.TestCase):
         expected: tuple[str, ...],
         system_name: str,
         os_release: dict[str, str] | None,
-        session_type: str | None,
     ) -> None:
         platform_tags = detect_system_state._get_platform_tags(
             system_name=system_name,
             os_release=os_release,
-            session_type=session_type,
         )
         self.assertEqual(platform_tags, expected)
 
@@ -40,47 +39,42 @@ class TestDetectSystemState_PlatformTags(unittest.TestCase):
             expected=("macos",),
             system_name="Darwin",
             os_release=None,
-            session_type=None,
         )
 
-    def test_arch_on_x11_is_known(
+    def test_arch_is_known(
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=("arch-x11",),
+            expected=("linux", "arch"),
             system_name="Linux",
             os_release={"ID": "arch"},
-            session_type="x11",
         )
 
-    def test_arch_on_wayland_is_not_known(
+    def test_linux_mint_counts_as_ubuntu(
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=(),
+            expected=("linux", "ubuntu"),
             system_name="Linux",
-            os_release={"ID": "arch"},
-            session_type="wayland",
+            os_release={"ID": "linuxmint", "ID_LIKE": "ubuntu debian"},
         )
 
-    def test_other_linux_is_not_known(
+    def test_unknown_distribution_is_only_linux(
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=(),
+            expected=("linux",),
             system_name="Linux",
-            os_release={"ID": "ubuntu"},
-            session_type="x11",
+            os_release={"ID": "gentoo"},
         )
 
-    def test_linux_without_os_release_is_not_known(
+    def test_linux_without_os_release_is_only_linux(
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=(),
+            expected=("linux",),
             system_name="Linux",
             os_release=None,
-            session_type="x11",
         )
 
 
@@ -125,6 +119,52 @@ class TestDetectSystemState_PackageManagers(unittest.TestCase):
             find_program_fn=lambda _cmd: "/usr/bin/x",
         )
         self.assertEqual(present_package_managers, ())
+
+
+class TestDetectSystemState_InstalledConfigs(unittest.TestCase):
+
+    def _ensure_installed_is(
+        self,
+        *,
+        expected: bool,
+        detect_text: str,
+        found_commands: tuple[str, ...] = (),
+    ) -> None:
+        manifest_text = f'name = "Zed"\n{detect_text}\n[[install]]\nkind = "config-only"\n'
+        inventory = make_configs.make_inventory(
+            test_case=self,
+            manifest_texts={"zed": manifest_text},
+        )
+        is_installed = detect_system_state._check_config_is_installed(
+            config=inventory["zed"],
+            find_program_fn=lambda _cmd: _cmd if _cmd in found_commands else None,
+        )
+        self.assertIs(is_installed, expected)
+
+    def test_any_command_is_enough(
+        self,
+    ) -> None:
+        self._ensure_installed_is(
+            expected=True,
+            detect_text='[detect]\ncommand = ["zeditor", "zed"]',
+            found_commands=("zed",),
+        )
+
+    def test_missing_command_is_not_installed(
+        self,
+    ) -> None:
+        self._ensure_installed_is(
+            expected=False,
+            detect_text='[detect]\ncommand = "zed"',
+        )
+
+    def test_config_without_detect_is_not_installed(
+        self,
+    ) -> None:
+        self._ensure_installed_is(
+            expected=False,
+            detect_text="",
+        )
 
 
 class TestDetectSystemState_ThisMachine(unittest.TestCase):

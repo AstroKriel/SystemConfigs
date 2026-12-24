@@ -6,6 +6,7 @@
 
 ## stdlib
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import TypeAlias
 
 ## local
@@ -24,10 +25,30 @@ ConfigName: TypeAlias = str
 
 @dataclass(frozen=True)
 class Config:
-    """One thing the repo manages; `config_name` is its folder name, such as `tmux`."""
+    """
+    One thing the repo manages.
+
+    Fields
+    ---
+    - `config_name`:
+        The name of its folder or of its manifest, such as `tmux` or `path-aliases`.
+
+    - `config_dir`:
+        The folder that holds the manifest, relative to the repo, such as `configs/tools/tmux`.
+    """
 
     config_name: ConfigName
+    config_dir: str
     manifest: config_manifest.ConfigManifest
+
+
+def get_repo_path(
+    *,
+    config: Config,
+    path: str,
+) -> str:
+    """Return a path from the manifest of a config, relative to the repo; `"."` is the folder itself."""
+    return PurePosixPath(config.config_dir, path).as_posix()
 
 
 @dataclass(frozen=True)

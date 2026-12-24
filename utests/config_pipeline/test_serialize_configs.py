@@ -41,8 +41,11 @@ package = "conky"
 EXPECTED_DUMP = """{
   "tmux": {
     "alternatives": null,
+    "config_dir": "configs/tmux",
     "dependencies": [],
     "detect": null,
+    "fix": null,
+    "generated_files": [],
     "install_options": [
       {
         "kind": null,
@@ -54,7 +57,8 @@ EXPECTED_DUMP = """{
       }
     ],
     "links": [],
-    "name": "Tmux"
+    "name": "Tmux",
+    "setup_steps": []
   }
 }
 """

@@ -9,6 +9,9 @@ package = "tmux"
 [[install]]
 when = { package_manager = "pacman" }
 package = "tmux"
+[[install]]
+when = { package_manager = "apt" }
+package = "tmux"
 
 # The whole config folder (tmux.conf, conf/, bin/) links to ~/.config/tmux.
 [[link]]

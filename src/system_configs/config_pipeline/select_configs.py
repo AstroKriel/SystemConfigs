@@ -10,6 +10,13 @@ from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import system_profile
 
 ##
+## === CONSTANTS
+##
+
+## the config that `link_rules` in the profile stands for.
+RULES_CONFIG_NAME: config_inventory.ConfigName = "rules"
+
+##
 ## === SELECT
 ##
 
@@ -26,8 +33,12 @@ def select_configs(
     chosen at the same time. A dependency that is not in the inventory is a plain package, so it
     is not a problem and stays on the manifest that names it.
     """
-    listed_names = tuple(_name for _name in profile.config_names if _name in inventory)
-    unknown_names = tuple(_name for _name in profile.config_names if _name not in inventory)
+    profile_names = _get_profile_names(
+        inventory=inventory,
+        profile=profile,
+    )
+    listed_names = tuple(_name for _name in profile_names if _name in inventory)
+    unknown_names = tuple(_name for _name in profile_names if _name not in inventory)
     problems = _find_clashing_alternatives(
         listed_names=listed_names,
         inventory=inventory,
@@ -51,6 +62,42 @@ def select_configs(
         configs=tuple(inventory[_name] for _name in sorted(selected_names)),
         configs_to_unlink=configs_to_unlink,
     )
+
+
+def _get_profile_names(
+    *,
+    inventory: config_inventory.ConfigInventory,
+    profile: system_profile.SystemProfile,
+) -> tuple[config_inventory.ConfigName, ...]:
+    """Return the name of every config the profile lists, sorted, without repeats."""
+    names_by_linked_path = {
+        config_inventory.get_repo_path(
+            config=_config,
+            path=_link.source_path,
+        ): _config.config_name
+        for _config in inventory.configs
+        for _link in _config.manifest.links
+    }
+    profile_names = {*profile.tools, *profile.editors, *profile.package_managers}
+    for extra in profile.extras:
+        extra_path = _get_extra_path(extra=extra)
+        profile_names.add(names_by_linked_path.get(extra_path, extra))
+    if profile.shell is not None:
+        profile_names.add(profile.shell)
+    if profile.link_rules:
+        profile_names.add(RULES_CONFIG_NAME)
+    return tuple(sorted(profile_names))
+
+
+def _get_extra_path(
+    *,
+    extra: str,
+) -> str:
+    """Return the path that an entry of `extras` stands for, relative to the repo."""
+    if extra.startswith("workarounds/"):
+        return f"configs/{extra}"
+    else:
+        return f"configs/system/{extra}"
 
 
 def _add_dependencies(

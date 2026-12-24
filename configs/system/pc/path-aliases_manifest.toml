@@ -1,0 +1,9 @@
+name = "Aliases for frequently visited folders"
+
+[[install]]
+kind = "config-only"
+
+[[link]]
+source = "path-aliases.sh"
+target = "~/.path_aliases"
+mode   = "link"

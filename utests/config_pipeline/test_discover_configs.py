@@ -51,8 +51,7 @@ def _make_configs_root(
     """
     Build a temporary `configs/` tree from `{group: {config: body_or_None}}`.
 
-    A `None` body creates the config directory without a `_manifest.toml`,
-    for the missing-manifest case.
+    A `None` body creates the config directory without a `_manifest.toml`.
     """
     configs_root = make_configs.make_temporary_dir(test_case=test_case)
     for category, configs in tree.items():
@@ -89,25 +88,17 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
             ("conky", "tmux"),
         )
 
-    def test_only_the_given_categories_are_searched(
+    def test_manifests_are_found_at_any_depth_and_beside_loose_files(
         self,
     ) -> None:
-        ## `broken` has no manifest, so this would raise if `extras` were searched.
-        configs_root = _make_configs_root(
-            test_case=self,
-            tree={
-                "tools": {"tmux": TMUX},
-                "extras": {"broken": None},
-            },
-        )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-            categories=("tools",),
-        )
-        self.assertEqual(
-            inventory.config_names,
-            ("tmux",),
-        )
+        configs_root = make_configs.make_temporary_dir(test_case=self) / "configs"
+        hpc_dir = configs_root / "system" / "hpc"
+        hpc_dir.mkdir(parents=True)
+        (hpc_dir / "pbs_manifest.toml").write_text(TMUX)
+        (hpc_dir / "slurm_manifest.toml").write_text(TMUX)
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
+        self.assertEqual(inventory.config_names, ("pbs", "slurm"))
+        self.assertEqual(inventory["pbs"].config_dir, "configs/system/hpc")
 
     def test_names_are_sorted(
         self,
@@ -164,41 +155,6 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
             second,
         )
 
-    def test_unknown_category_is_ignored(
-        self,
-    ) -> None:
-        configs_root = _make_configs_root(
-            test_case=self,
-            tree={
-                "tools": {"tmux": TMUX},
-                "randomgroup": {"conky": CONKY},
-            },
-        )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
-        self.assertEqual(
-            inventory.config_names,
-            ("tmux",),
-        )
-
-    def test_missing_category_is_skipped(
-        self,
-    ) -> None:
-        configs_root = _make_configs_root(
-            test_case=self,
-            tree={
-                "tools": {"tmux": TMUX},
-            },
-        )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
-        self.assertEqual(
-            len(inventory),
-            1,
-        )
-
 
 class TestDiscoverConfigs_Problems(unittest.TestCase):
 
@@ -243,7 +199,7 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"missing": None},
+                "tools": {"broken-too": BAD_WHEN_KEY},
                 "extras": {"broken": BAD_WHEN_KEY},
             },
         )
@@ -257,6 +213,18 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
             len(caught.exception.problems),
             2,
         )
+
+    def test_missing_source_is_a_problem(
+        self,
+    ) -> None:
+        configs_root = _make_configs_root(
+            test_case=self,
+            tree={"tools": {"tmux": TMUX + '[[link]]\nsource = "tmux.conf"\ntarget = "~/.tmux.conf"\nmode = "link"\n'}},
+        )
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            discover_configs.discover_configs(configs_root=configs_root)
+        problem, = caught.exception.problems
+        self.assertIn("names a source that does not exist", problem)
 
 
 ##

@@ -15,6 +15,7 @@ from system_configs.config_pipeline import validate_fields
 ## === CONSTANTS
 ##
 
+## `_manifest.toml` takes the name of its folder; `<name>_manifest.toml` gives a name to loose files.
 MANIFEST_FILENAME: str = "_manifest.toml"
 
 ##
@@ -33,7 +34,31 @@ class LinkMode(str, Enum):
     """How a config file reaches its target."""
 
     LINK = "link"
+    LINK_EACH_FILE = "link-each-file"
     COPY = "copy"
+
+
+class SetupStepKind(str, Enum):
+    """A one-time change that is neither a link nor a package."""
+
+    JOIN_GROUP = "join-group"
+    GENERATE_LOCALE = "generate-locale"
+    ENABLE_SERVICE = "enable-service"
+    START_AT_LOGIN = "start-at-login"
+    SET_DESKTOP_SETTING = "set-desktop-setting"
+    SET_LOGIN_SHELL = "set-login-shell"
+    INSTALL_EXTENSIONS = "install-extensions"
+
+
+ARGUMENT_NAMES_BY_KIND: dict[SetupStepKind, tuple[str, ...]] = {
+    SetupStepKind.JOIN_GROUP: ("group",),
+    SetupStepKind.GENERATE_LOCALE: ("locale",),
+    SetupStepKind.ENABLE_SERVICE: ("service",),
+    SetupStepKind.START_AT_LOGIN: ("desktop_file",),
+    SetupStepKind.SET_DESKTOP_SETTING: ("channel", "property", "value"),
+    SetupStepKind.SET_LOGIN_SHELL: ("shell",),
+    SetupStepKind.INSTALL_EXTENSIONS: ("command", "file"),
+}
 
 
 @dataclass(frozen=True)
@@ -46,16 +71,21 @@ class When:
 
 @dataclass(frozen=True)
 class Detect:
-    """How to tell whether the program of a config is already on the machine."""
+    """
+    How to tell whether the program of a config is already on the machine; any one match is enough.
 
-    command: str | None = None
+    `commands` holds more than one when a program has a different name on each platform.
+    """
+
+    commands: tuple[str, ...] = ()
     macos_app: str | None = None
     file: str | None = None
 
     def __post_init__(
         self,
     ) -> None:
-        if (self.command is None) and (self.macos_app is None) and (self.file is None):
+        no_commands = len(self.commands) == 0
+        if no_commands and (self.macos_app is None) and (self.file is None):
             raise ValueError("`detect` must set at least one of `command`, `macos_app` or `file`.")
 
 
@@ -98,12 +128,16 @@ class ConfigLink:
 
     - `target_path`:
         The full path on the machine, where `~` means the home folder.
+
+    - `requires_sudo`:
+        Whether the target is outside the home folder, such as under `/etc`.
     """
 
     source_path: str
     target_path: str
     mode: LinkMode
     when: When | None = None
+    requires_sudo: bool = False
 
     def __post_init__(
         self,
@@ -115,6 +149,72 @@ class ConfigLink:
         validate_fields.ensure_non_empty_text(
             self.target_path,
             param_name="link.target",
+        )
+        target_is_in_home = self.target_path.startswith("~/")
+        if target_is_in_home == self.requires_sudo:
+            raise ValueError(
+                f"`link.requires_sudo` must be set for a target outside `~/`, and only then; got `{self.target_path}`."
+            )
+
+
+@dataclass(frozen=True)
+class GeneratedFile:
+    """
+    A file built by merging the `*.jsonc` files of a folder, in order of name.
+
+    Both paths are relative to the folder of the config. A link then names `output_path` as its source.
+    """
+
+    source_path: str
+    output_path: str
+
+    def __post_init__(
+        self,
+    ) -> None:
+        validate_fields.ensure_non_empty_text(
+            self.source_path,
+            param_name="generate.source",
+        )
+        validate_fields.ensure_non_empty_text(
+            self.output_path,
+            param_name="generate.output",
+        )
+
+
+@dataclass(frozen=True)
+class SetupStep:
+    """A one-time change; `ARGUMENT_NAMES_BY_KIND` lists the arguments that each kind takes."""
+
+    kind: SetupStepKind
+    arguments: dict[str, str]
+    when: When | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        argument_names = ARGUMENT_NAMES_BY_KIND[self.kind]
+        if set(self.arguments) != set(argument_names):
+            joined_names = ", ".join(f"`{_name}`" for _name in argument_names)
+            raise ValueError(f"a setup step of kind `{self.kind.value}` must set exactly {joined_names}.")
+
+
+@dataclass(frozen=True)
+class Fix:
+    """Why a config works around a problem, and when it can be deleted."""
+
+    problem: str
+    delete_when: str
+
+    def __post_init__(
+        self,
+    ) -> None:
+        validate_fields.ensure_non_empty_text(
+            self.problem,
+            param_name="fix.problem",
+        )
+        validate_fields.ensure_non_empty_text(
+            self.delete_when,
+            param_name="fix.delete_when",
         )
 
 
@@ -133,6 +233,9 @@ class ConfigManifest:
 
     - `dependencies`:
         Names of other configs or packages; which one each name is depends on the inventory.
+
+    - `fix`:
+        Only set by a config that works around a known problem.
     """
 
     name: str
@@ -141,6 +244,9 @@ class ConfigManifest:
     links: tuple[ConfigLink, ...] = ()
     alternatives: str | None = None
     dependencies: tuple[str, ...] = ()
+    generated_files: tuple[GeneratedFile, ...] = ()
+    setup_steps: tuple[SetupStep, ...] = ()
+    fix: Fix | None = None
 
     def __post_init__(
         self,

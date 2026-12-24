@@ -22,7 +22,7 @@ from system_configs import project_dirs
 
 PROFILES_DIR = project_dirs.SOURCES.root / "config-profiles"
 REFERENCE_DIR = project_dirs.SOURCES.root / "utests" / "setup" / "reference_links"
-PROFILE_NAMES: tuple[str, ...] = ("arch-x11", "macos", "remote-pbs", "remote-slurm")
+PROFILE_NAMES: tuple[str, ...] = ("arch-x11", "macos", "remote-pbs", "remote-slurm", "ubuntu-mint")
 
 ## what the setup scripts read; copied, so that a run never writes to this clone.
 PROJECT_ITEMS: tuple[str, ...] = ("configs", "scripts", "src", "setup_routine.py")

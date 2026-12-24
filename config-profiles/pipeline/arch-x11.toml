@@ -1,4 +1,0 @@
-# a demo profile for the setup plan; the live scripts still read `../arch-x11.toml`.
-# only `configs/tools/` is listed, since the other configs have no `_manifest.toml` yet.
-
-tools = ["ghostty", "tmux", "yazi"]

@@ -7,9 +7,6 @@
 ## stdlib
 from dataclasses import dataclass
 
-## local
-from system_configs.config_pipeline import config_inventory
-
 ##
 ## === DATA TYPES
 ##
@@ -20,11 +17,20 @@ class SystemProfile:
     """
     The configs one machine should have, and which package managers it may use.
 
-    The config lists are only split by category to make the TOML easier to read. This is not the
-    `SystemProfile` in `load_profiles.py`, which the live scripts still use.
+    This is not the `SystemProfile` in `load_profiles.py`, which the live scripts still use, but both
+    read the same `this-system.toml`.
 
     Fields
     ---
+    - `platform_tags`:
+        What the machine is, such as `linux`, `x11` or `hpc`; matched against `when.platform_tag`.
+
+    - `extras`:
+        Config names, or the path of a file that a config links, such as `hpc/pbs.sh`.
+
+    - `link_rules`:
+        Whether to use the `rules` config.
+
     - `package_managers`:
         Package managers to set up if they are missing, each one a config like any other.
 
@@ -35,27 +41,16 @@ class SystemProfile:
         Which never to use.
     """
 
+    platform_tags: tuple[str, ...] = ()
+    shell: str | None = None
     tools: tuple[str, ...] = ()
     editors: tuple[str, ...] = ()
     extras: tuple[str, ...] = ()
-    shell: tuple[str, ...] = ()
+    link_rules: bool = False
+    set_login_shell: bool = True
     package_managers: tuple[str, ...] = ()
     prefer_package_managers: tuple[str, ...] = ()
     exclude_package_managers: tuple[str, ...] = ()
-
-    @property
-    def config_names(
-        self,
-    ) -> tuple[config_inventory.ConfigName, ...]:
-        """Every config the profile lists, sorted, without repeats."""
-        listed_names = {
-            *self.tools,
-            *self.editors,
-            *self.extras,
-            *self.shell,
-            *self.package_managers,
-        }
-        return tuple(sorted(listed_names))
 
 
 ## } MODULE

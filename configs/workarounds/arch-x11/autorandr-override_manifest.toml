@@ -1,0 +1,17 @@
+name = "Autorandr run as the desktop user"
+dependencies = ["autorandr"]
+
+[fix]
+problem     = "`autorandr --batch` crashes on any zombie process it finds while looking for the desktop session."
+delete_when = "Autorandr skips processes that have already ended."
+
+[[install]]
+when = { platform_tag = "x11" }
+kind = "config-only"
+
+# the file has a username and home folder written into it, so it only fits one machine for now.
+[[link]]
+source = "autorandr-override.conf"
+target = "/etc/systemd/system/autorandr.service.d/override.conf"
+mode   = "link"
+requires_sudo = true

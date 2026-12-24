@@ -88,6 +88,24 @@ when = { package_manager = "nix" }
 package = "qux"
 """
 
+## the login shell is not really a part of Zed, but one config can then show every kind of action.
+ZED_MANIFEST = """
+name = "Zed"
+[[install]]
+when = { package_manager = "pacman" }
+package = "zed"
+[[generate]]
+source = "settings"
+output = "settings.json"
+[[link]]
+source = "settings.json"
+target = "~/.config/zed/settings.json"
+mode = "link"
+[[setup_step]]
+kind = "set-login-shell"
+arguments = { shell = "zsh" }
+"""
+
 
 def _build_plan(
     *,
@@ -96,6 +114,7 @@ def _build_plan(
     profile: system_profile.SystemProfile,
     platform_tags: tuple[str, ...] = (),
     present: tuple[str, ...] = (),
+    installed: tuple[str, ...] = (),
 ) -> setup_plan.SetupPlan:
     inventory = make_configs.make_inventory(
         test_case=test_case,
@@ -110,6 +129,7 @@ def _build_plan(
         state=system_state.SystemState(
             platform_tags=platform_tags,
             package_managers=present,
+            installed_configs=installed,
         ),
         profile=profile,
     )
@@ -150,6 +170,7 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
             test_case=self,
             manifest_texts={"tmux": TMUX_MANIFEST, "brew": BREW_MANIFEST},
             profile=system_profile.SystemProfile(
+                platform_tags=("macos",),
                 tools=("tmux",),
                 package_managers=("brew",),
             ),
@@ -163,7 +184,7 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
         plan = _build_plan(
             test_case=self,
             manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
-            profile=system_profile.SystemProfile(shell=("shell-zsh",)),
+            profile=system_profile.SystemProfile(shell="shell-zsh"),
             present=("pacman",),
         )
         self.assertEqual(
@@ -186,6 +207,73 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
         self.assertEqual(first_plan, second_plan)
 
 
+class TestBuildSetupPlan_Details(unittest.TestCase):
+
+    def test_generated_file_link_and_setup_step_follow_the_install(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"zed": ZED_MANIFEST},
+            profile=system_profile.SystemProfile(editors=("zed",)),
+            present=("pacman",),
+        )
+        self.assertEqual(
+            _summarise_plan(plan=plan),
+            ["install zed", "generate zed", "link zed", "setup-step zed"],
+        )
+        _, generate_action, link_action, _ = plan.actions
+        assert generate_action.generated_file is not None
+        self.assertEqual(generate_action.generated_file.output_path, "configs/zed/settings.json")
+        self.assertEqual(
+            link_action.link,
+            setup_plan.PlannedLink(
+                source_path="configs/zed/settings.json",
+                target_path="~/.config/zed/settings.json",
+            ),
+        )
+
+    def test_login_shell_is_left_alone_if_the_profile_says_so(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"zed": ZED_MANIFEST},
+            profile=system_profile.SystemProfile(
+                editors=("zed",),
+                set_login_shell=False,
+            ),
+            present=("pacman",),
+        )
+        self.assertEqual(_summarise_plan(plan=plan), ["install zed", "generate zed", "link zed"])
+
+    def test_installed_program_is_not_installed_again(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"tmux": TMUX_MANIFEST},
+            profile=system_profile.SystemProfile(tools=("tmux",)),
+            installed=("tmux",),
+        )
+        self.assertEqual(_summarise_plan(plan=plan), ["link tmux"])
+
+    def test_missing_program_is_skipped_on_hpc(
+        self,
+    ) -> None:
+        plan = _build_plan(
+            test_case=self,
+            manifest_texts={"tmux": TMUX_MANIFEST},
+            profile=system_profile.SystemProfile(
+                platform_tags=("hpc",),
+                tools=("tmux",),
+            ),
+            present=("brew",),
+        )
+        self.assertEqual(plan.actions, ())
+        self.assertEqual(plan.skipped_configs, ("tmux",))
+
+
 class TestBuildSetupPlan_Problems(unittest.TestCase):
 
     def test_missing_package_manager_outside_the_profile_is_a_problem(
@@ -200,7 +288,7 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
             )
         self.assertEqual(
             caught.exception.problems,
-            ("`tmux` needs `brew`, which is not installed and not in the profile.",),
+            ("`tmux` is not installed, and needs a package manager that is not here: `brew`.",),
         )
 
     def test_every_problem_is_reported_at_once(
@@ -210,16 +298,41 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
             _build_plan(
                 test_case=self,
                 manifest_texts={"zathura": ZATHURA_MANIFEST, "qux": QUX_MANIFEST},
-                profile=system_profile.SystemProfile(extras=("zathura", "qux")),
+                profile=system_profile.SystemProfile(platform_tags=("linux",), extras=("zathura", "qux")),
                 platform_tags=("linux",),
             )
         self.assertEqual(
             caught.exception.problems,
             (
-                "`qux` needs `nix`, which is not installed and not in the profile.",
+                "`qux` is not installed, and needs a package manager that is not here: `nix`.",
                 "`zathura` is only available on `macos`.",
             ),
         )
+
+    def test_two_links_at_one_target_are_a_problem(
+        self,
+    ) -> None:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            _build_plan(
+                test_case=self,
+                manifest_texts={"tmux": TMUX_MANIFEST, "tmux-two": TMUX_MANIFEST},
+                profile=system_profile.SystemProfile(tools=("tmux", "tmux-two")),
+                present=("brew",),
+            )
+        problem, = caught.exception.problems
+        self.assertIn("more than one link would be made at `~/.config/tmux/tmux.conf`", problem)
+
+    def test_profile_for_another_system_is_a_problem(
+        self,
+    ) -> None:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            _build_plan(
+                test_case=self,
+                manifest_texts={},
+                profile=system_profile.SystemProfile(platform_tags=("linux", "arch", "hpc")),
+                platform_tags=("linux", "ubuntu"),
+            )
+        self.assertEqual(caught.exception.problems, ("the profile is for `arch`, which this machine is not.",))
 
 
 ##

@@ -17,13 +17,7 @@ from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import discover_configs
 from system_configs.config_pipeline import load_system_profile
 from system_configs.config_pipeline import select_configs
-
-##
-## === SCRIPT CONFIG
-##
-
-## the only category where every config has a `_manifest.toml` so far.
-CATEGORIES: tuple[str, ...] = ("tools",)
+from system_configs.config_pipeline import setup_plan
 
 ##
 ## === HELPERS
@@ -37,13 +31,12 @@ def show_setup_plan(
     profile = load_system_profile.load_system_profile(profile_path=profile_path)
     inventory = discover_configs.discover_configs(
         configs_root=project_dirs.SOURCES.root / "configs",
-        categories=CATEGORIES,
     )
     selected_configs = select_configs.select_configs(
         inventory=inventory,
         profile=profile,
     )
-    state = detect_system_state.detect_system_state()
+    state = detect_system_state.detect_system_state(configs=selected_configs.configs)
     print(f"platform tags: {state.platform_tags}")
     print(f"package managers: {state.package_managers}")
     plan = build_setup_plan.build_setup_plan(
@@ -53,7 +46,25 @@ def show_setup_plan(
     )
     print("setup plan:")
     for action in plan.actions:
-        print(f"  - {action.kind.value} {action.subject}")
+        print(f"  - {action.kind.value} {action.subject}{_describe_detail(action=action)}")
+    for config_name in plan.skipped_configs:
+        print(f"skipped, since it is not installed: {config_name}")
+
+
+def _describe_detail(
+    *,
+    action: setup_plan.PlannedAction,
+) -> str:
+    """Return what the action makes or changes, to print after its name."""
+    if action.link is not None:
+        return f": {action.link.target_path} -> {action.link.source_path}"
+    elif action.generated_file is not None:
+        return f": {action.generated_file.output_path}"
+    elif action.setup_step is not None:
+        joined_arguments = " ".join(action.setup_step.arguments.values())
+        return f": {action.setup_step.kind.value} {joined_arguments}"
+    else:
+        return ""
 
 
 ##
@@ -66,7 +77,7 @@ def main() -> None:
     parser.add_argument(
         "profile_path",
         type=Path,
-        help="path to a profile, such as config-profiles/pipeline/arch-x11.toml",
+        help="path to a profile, such as config-profiles/arch-x11.toml",
     )
     args = parser.parse_args()
     try:

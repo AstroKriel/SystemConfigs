@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+import dataclasses
 import json
 
 from enum import Enum
@@ -63,7 +64,13 @@ def _configs_to_document(
     *,
     configs: tuple[config_inventory.Config, ...],
 ) -> dict[str, object]:
-    return {_config.config_name: _manifest_to_table(manifest=_config.manifest) for _config in configs}
+    return {
+        _config.config_name: {
+            "config_dir": _config.config_dir,
+            **_manifest_to_table(manifest=_config.manifest),
+        }
+        for _config in configs
+    }
 
 
 def _manifest_to_table(
@@ -77,7 +84,30 @@ def _manifest_to_table(
         "links": [_link_to_table(link=_link) for _link in manifest.links],
         "alternatives": manifest.alternatives,
         "dependencies": list(manifest.dependencies),
+        "generated_files": [dataclasses.asdict(_file) for _file in manifest.generated_files],
+        "setup_steps": [_setup_step_to_table(setup_step=_step) for _step in manifest.setup_steps],
+        "fix": _fix_to_table(fix=manifest.fix),
     }
+
+
+def _setup_step_to_table(
+    *,
+    setup_step: config_manifest.SetupStep,
+) -> dict[str, object]:
+    return {
+        "when": _when_to_table(when=setup_step.when),
+        "kind": _enum_member_to_text(member=setup_step.kind),
+        "arguments": dict(setup_step.arguments),
+    }
+
+
+def _fix_to_table(
+    *,
+    fix: config_manifest.Fix | None,
+) -> dict[str, object] | None:
+    if fix is None:
+        return None
+    return dataclasses.asdict(fix)
 
 
 def _detect_to_table(
@@ -87,7 +117,7 @@ def _detect_to_table(
     if detect is None:
         return None
     return {
-        "command": detect.command,
+        "commands": list(detect.commands),
         "macos_app": detect.macos_app,
         "file": detect.file,
     }
@@ -113,6 +143,7 @@ def _link_to_table(
         "source_path": link.source_path,
         "target_path": link.target_path,
         "mode": _enum_member_to_text(member=link.mode),
+        "requires_sudo": link.requires_sudo,
     }
 
 
@@ -189,6 +220,7 @@ def _configs_from_document(
         )
         config = config_inventory.Config(
             config_name=config_name,
+            config_dir=cast(str, manifest_table["config_dir"]),
             manifest=_manifest_from_table(table=manifest_table),
         )
         configs.append(config)
@@ -207,26 +239,59 @@ def _manifest_from_table(
         table["links"],
         param_name="links",
     )
+    generated_file_tables = validate_fields.as_tables(
+        table["generated_files"],
+        param_name="generated_files",
+    )
+    setup_step_tables = validate_fields.as_tables(
+        table["setup_steps"],
+        param_name="setup_steps",
+    )
     return config_manifest.ConfigManifest(
         name=cast(str, table["name"]),
-        detect=_detect_from_table(table=cast("dict[str, str | None] | None", table["detect"])),
+        detect=_detect_from_table(table=cast("dict[str, object] | None", table["detect"])),
         install_options=tuple(_install_option_from_table(table=_table) for _table in install_option_tables),
         links=tuple(_link_from_table(table=_table) for _table in link_tables),
         alternatives=cast("str | None", table["alternatives"]),
         dependencies=tuple(cast(list[str], table["dependencies"])),
+        generated_files=tuple(
+            config_manifest.GeneratedFile(**cast(dict[str, str], _table)) for _table in generated_file_tables
+        ),
+        setup_steps=tuple(_setup_step_from_table(table=_table) for _table in setup_step_tables),
+        fix=_fix_from_table(table=cast("dict[str, str] | None", table["fix"])),
     )
+
+
+def _setup_step_from_table(
+    *,
+    table: dict[str, object],
+) -> config_manifest.SetupStep:
+    return config_manifest.SetupStep(
+        kind=config_manifest.SetupStepKind(table["kind"]),
+        arguments=cast(dict[str, str], table["arguments"]),
+        when=_when_from_table(table=cast("dict[str, str | None] | None", table["when"])),
+    )
+
+
+def _fix_from_table(
+    *,
+    table: dict[str, str] | None,
+) -> config_manifest.Fix | None:
+    if table is None:
+        return None
+    return config_manifest.Fix(**table)
 
 
 def _detect_from_table(
     *,
-    table: dict[str, str | None] | None,
+    table: dict[str, object] | None,
 ) -> config_manifest.Detect | None:
     if table is None:
         return None
     return config_manifest.Detect(
-        command=table["command"],
-        macos_app=table["macos_app"],
-        file=table["file"],
+        commands=tuple(cast(list[str], table["commands"])),
+        macos_app=cast("str | None", table["macos_app"]),
+        file=cast("str | None", table["file"]),
     )
 
 
@@ -254,6 +319,7 @@ def _link_from_table(
         source_path=cast(str, table["source_path"]),
         target_path=cast(str, table["target_path"]),
         mode=config_manifest.LinkMode(table["mode"]),
+        requires_sudo=cast(bool, table["requires_sudo"]),
         when=_when_from_table(table=cast("dict[str, str | None] | None", table["when"])),
     )
 

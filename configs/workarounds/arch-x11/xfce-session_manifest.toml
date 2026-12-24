@@ -1,0 +1,18 @@
+name = "Graphical session target for XFCE"
+
+[fix]
+problem     = "XFCE does not start `graphical-session.target`, which user services such as Conky belong to."
+delete_when = "XFCE starts that target itself."
+
+[[install]]
+when = { platform_tag = "xfce" }
+kind = "config-only"
+
+[[link]]
+source = "xfce-session.service"
+target = "~/.config/systemd/user/xfce-session.service"
+mode   = "link"
+
+[[setup_step]]
+kind = "enable-service"
+arguments = { service = "xfce-session.service" }
