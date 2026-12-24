@@ -212,6 +212,23 @@ class TestUserInterface_Apply(unittest.TestCase):
         target_path = machine.home_dir / ".rules" / rule_path.relative_to(machine.project_dir / "configs/rules")
         self.assertFalse(os.path.lexists(target_path))
 
+    def test_machine_linked_to_another_clone_is_left_alone(
+        self,
+    ) -> None:
+        machine = _TestMachine(
+            test_case=self,
+            profile_name="ubuntu-mint",
+        )
+        other_source_path = machine.project_dir.parent / "other-clone/configs/shell/zsh/zshrc"
+        other_source_path.parent.mkdir(parents=True)
+        other_source_path.touch()
+        (machine.home_dir / ".zshrc").symlink_to(other_source_path)
+        files = machine.get_files()
+        result = machine.run("apply", "--links-only")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"run this from {machine.project_dir.parent / 'other-clone'}", result.stdout)
+        self.assertEqual(machine.get_files(), files)
+
     def test_apply_without_links_only_changes_nothing(
         self,
     ) -> None:
