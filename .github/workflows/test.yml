@@ -1,11 +1,19 @@
 name: Test
 
+## rules are only text, so a change to them alone runs nothing.
 on:
   pull_request:
-    paths-ignore: ["configs/rules/**"]
-  push:
-    branches: [main, refactor/config-discovery]
-    paths-ignore: ["configs/rules/**"]
+    paths:
+      - ".github/**"
+      - "config-profiles/**"
+      - "configs/**"
+      - "!configs/rules/**"
+      - "scripts/**"
+      - "src/**"
+      - "utests/**"
+      - "pyproject.toml"
+      - "setup_routine.py"
+      - "uv.lock"
 
 permissions:
   contents: read
@@ -16,12 +24,8 @@ concurrency:
 
 jobs:
   unit-tests:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
@@ -68,10 +72,12 @@ jobs:
           '
       - run: sudo --login --user=tester env CI=true PAGER=cat /home/tester/SystemConfigs/.github/scripts/try_apply.sh arch-x11
 
-  apply-macos:
+  ## one job for both, since macOS machines are the scarcest.
+  test-and-apply-macos:
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run pytest
       - run: .github/scripts/try_apply.sh macos
