@@ -9,6 +9,9 @@ dependencies = [
     "huginn",
 ]
 
+[project.scripts]
+system-configs = "system_configs.user_interface:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -42,5 +45,6 @@ reportExplicitAny = "none"
 reportAny = "none"
 reportImplicitStringConcatenation = "none"  # valid style for long error messages
 reportImplicitOverride = "none"
+reportUninitializedInstanceVariable = "none"  # false positive: variables set in setUp() are missed
 reportPrivateUsage = "none"  # tests check private helpers directly
 reportUnusedCallResult = "none"  # setup helpers and argparse builders are called for side effects
