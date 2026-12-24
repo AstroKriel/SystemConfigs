@@ -47,6 +47,7 @@ class SetupStepKind(str, Enum):
     SET_DESKTOP_SETTING = "set-desktop-setting"
     SET_LOGIN_SHELL = "set-login-shell"
     INSTALL_EXTENSIONS = "install-extensions"
+    CLONE_TMUX_PLUGINS = "clone-tmux-plugins"
 
 
 ARGUMENT_NAMES_BY_KIND: dict[SetupStepKind, tuple[str, ...]] = {
@@ -57,6 +58,7 @@ ARGUMENT_NAMES_BY_KIND: dict[SetupStepKind, tuple[str, ...]] = {
     SetupStepKind.SET_DESKTOP_SETTING: ("channel", "property", "value"),
     SetupStepKind.SET_LOGIN_SHELL: ("shell",),
     SetupStepKind.INSTALL_EXTENSIONS: ("command", "file"),
+    SetupStepKind.CLONE_TMUX_PLUGINS: ("file", "target"),
 }
 
 

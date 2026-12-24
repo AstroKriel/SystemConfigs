@@ -18,3 +18,8 @@ package = "tmux"
 source = "."
 target = "~/.config/tmux"
 mode   = "link"
+
+# `tmux.conf` starts tpm, the plugin manager, which can't fetch itself.
+[[setup_step]]
+kind = "clone-tmux-plugins"
+arguments = { file = "conf/04-plugins.conf", target = "~/.config/tmux/plugins" }

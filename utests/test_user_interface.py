@@ -7,6 +7,7 @@
 ## stdlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -26,11 +27,18 @@ from utests.config_pipeline import make_configs
 ## the profiles are for other machines than the one that runs the tests, so the machine is made to match, with
 ## every program installed, except those a test names as missing.
 RUN_CODE = """
-import sys
+import os, pathlib, pwd, sys, types
 from system_configs import user_interface
 from system_configs.config_pipeline import detect_system_state, system_state
 platform_tags = tuple(sys.argv.pop(1).split(","))
 missing_configs = sys.argv.pop(1).split(",")
+login_shell_path = sys.argv.pop(1)
+if login_shell_path:
+    pwd.getpwuid = lambda user_id: types.SimpleNamespace(
+        pw_dir=os.environ["HOME"],
+        pw_name="tester",
+        pw_shell=pathlib.Path(login_shell_path).read_text().strip(),
+    )
 detect_system_state.detect_system_state = lambda *, configs: system_state.SystemState(
     platform_tags=platform_tags,
     package_managers=("apt",),
@@ -62,6 +70,7 @@ class _TestMachine:
         self.home_dir: Path = temporary_dir / "home"
         self.programs_dir: Path = temporary_dir / "programs"
         self.missing_configs: tuple[str, ...] = ()
+        self.login_shell_path: Path | None = None
         self.programs_dir.mkdir()
         self.project_dir.mkdir()
         self.home_dir.mkdir()
@@ -78,7 +87,15 @@ class _TestMachine:
     ) -> subprocess.CompletedProcess[str]:
         """Run one command, with `answer` as what the user types."""
         return subprocess.run(
-            args=[sys.executable, "-c", RUN_CODE, self.platform_tags, ",".join(self.missing_configs), *args],
+            args=[
+                sys.executable,
+                "-c",
+                RUN_CODE,
+                self.platform_tags,
+                ",".join(self.missing_configs),
+                str(self.login_shell_path or ""),
+                *args,
+            ],
             input=answer,
             env={
                 "HOME": str(self.home_dir),
@@ -99,17 +116,37 @@ class _TestMachine:
             raise AssertionError(f"`{' '.join(args)}` failed:\n{result.stdout}")
         return result.stdout
 
-    def add_sudo(
+    def make_home_real(
         self,
         *,
         failing_package: str | None = None,
     ) -> None:
-        """Add a `sudo` that only writes down how it was called, and fails for one package."""
+        """
+        Make the temporary home folder count as the real one of a user who logs in with bash.
+
+        So that nothing on the machine that runs the tests changes, `sudo` only writes down how it was
+        called, changes the login shell of the pretend user, and fails for one package; `git` clones
+        nothing.
+        """
+        subprocess.run(
+            args=["git", "init", "--quiet", str(self.project_dir)],
+            check=True,
+        )
+        self.login_shell_path = self.programs_dir / "login-shell"
+        self.login_shell_path.write_text("/bin/bash")
         save_reference_links._write_program(
             program_path=self.programs_dir / "sudo",
             command=(
                 f"echo \"$*\" >> '{self.programs_dir / 'sudo.log'}'\n"
-                f"case \"$*\" in *' {failing_package}') exit 1;; esac"
+                f"case \"$*\" in *' {failing_package}') exit 1;; esac\n"
+                f"if [ \"$1\" = chsh ]; then echo \"$3\" > '{self.login_shell_path}'; fi"
+            ),
+        )
+        save_reference_links._write_program(
+            program_path=self.programs_dir / "git",
+            command=(
+                "if [ \"$1\" = clone ]; then for target in \"$@\"; do :; done; mkdir -p \"$target\"; exit; fi\n"
+                f"exec '{shutil.which('git')}' \"$@\""
             ),
         )
 
@@ -267,13 +304,13 @@ class TestUserInterface_Installs(unittest.TestCase):
         *,
         failing_package: str | None = None,
     ) -> _TestMachine:
-        """Return an Ubuntu machine without zsh and tmux."""
+        """Return an Ubuntu machine without zsh and tmux, with a home folder that counts as real."""
         machine = _TestMachine(
             test_case=self,
             profile_name="ubuntu-mint",
         )
         machine.missing_configs = ("zsh", "tmux")
-        machine.add_sudo(failing_package=failing_package)
+        machine.make_home_real(failing_package=failing_package)
         return machine
 
     def test_yes_installs_only_what_is_missing_then_links(
@@ -285,14 +322,54 @@ class TestUserInterface_Installs(unittest.TestCase):
             answer="y\n",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
+        *install_calls, login_shell_call = machine.get_sudo_calls()
         self.assertEqual(
-            machine.get_sudo_calls(),
+            install_calls,
             [
                 "apt-get update",
                 "apt-get install --yes --no-upgrade tmux",
                 "apt-get install --yes --no-upgrade zsh",
             ],
         )
+        self.assertRegex(login_shell_call, r"^chsh -s /.*/zsh tester$")
+        self.assertTrue((machine.home_dir / ".config/tmux/plugins/tpm").is_dir())
+        self.assertEqual(machine.get_links(), _load_home_links(profile_name="ubuntu-mint"))
+
+    def test_steps_that_are_done_are_not_run_or_asked_about_again(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        machine.missing_configs = ()
+        machine.run(
+            "apply",
+            answer="y\n",
+        )
+        num_sudo_calls = len(machine.get_sudo_calls())
+        output = machine.run_and_check("apply")
+        self.assertIn("everything was already in place", output)
+        self.assertEqual(len(machine.get_sudo_calls()), num_sudo_calls)
+
+    def test_step_that_did_not_work_is_reported(
+        self,
+    ) -> None:
+        machine = self._make_machine(failing_package="tester")
+        machine.missing_configs = ()
+        result = machine.run(
+            "apply",
+            answer="y\n",
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("these setup steps are still not done: `set-login-shell zsh` of `zsh`.", result.stdout)
+        self.assertEqual(machine.get_links(), _load_home_links(profile_name="ubuntu-mint"))
+
+    def test_temporary_home_never_installs_or_sets_up_anything(
+        self,
+    ) -> None:
+        machine = self._make_machine()
+        machine.login_shell_path = None
+        output = machine.run_and_check("apply")
+        self.assertIn("the home folder is not the real one", output)
+        self.assertEqual(machine.get_sudo_calls(), [])
         self.assertEqual(machine.get_links(), _load_home_links(profile_name="ubuntu-mint"))
 
     def test_no_changes_nothing(
