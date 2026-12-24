@@ -39,34 +39,34 @@ class AggregatedConfigError(ConfigPipelineError):
 ##
 
 
-class ConfigSpecError(ConfigPipelineError):
-    """Base for problems with a single `_config_spec.toml`."""
+class ConfigManifestError(ConfigPipelineError):
+    """Base for problems with a single `_manifest.toml`."""
 
 
-class ConfigSpecMissingError(ConfigSpecError):
-    """A concept directory has no `_config_spec.toml` (`SPEC-1`)."""
+class ConfigManifestMissingError(ConfigManifestError):
+    """A config directory has no `_manifest.toml` (`SPEC-1`)."""
 
     def __init__(
         self,
         *,
-        concept_dir: Path,
+        config_dir: Path,
     ) -> None:
-        self.concept_dir: Path = concept_dir
-        super().__init__(f"`_config_spec.toml` not found; searched in {concept_dir}.")
+        self.config_dir: Path = config_dir
+        super().__init__(f"`_manifest.toml` not found; searched in {config_dir}.")
 
 
-class ConfigSpecSchemaError(ConfigSpecError):
-    """A `_config_spec.toml` parsed but violates the schema (`SPEC-2` to `SPEC-5`)."""
+class ConfigManifestSchemaError(ConfigManifestError):
+    """A `_manifest.toml` parsed but violates the schema (`SPEC-2` to `SPEC-5`)."""
 
     def __init__(
         self,
         *,
-        spec_path: Path,
+        manifest_path: Path,
         reason: str,
     ) -> None:
-        self.spec_path: Path = spec_path
+        self.manifest_path: Path = manifest_path
         self.reason: str = reason
-        super().__init__(f"config spec error: {spec_path}: {reason}.")
+        super().__init__(f"manifest error: {manifest_path}: {reason}.")
 
 
 ##
@@ -74,7 +74,7 @@ class ConfigSpecSchemaError(ConfigSpecError):
 ##
 
 
-class ConfigProfileError(ConfigPipelineError):
+class SystemProfileError(ConfigPipelineError):
     """A pipeline-native profile TOML failed to parse."""
 
     def __init__(
@@ -85,7 +85,7 @@ class ConfigProfileError(ConfigPipelineError):
     ) -> None:
         self.profile_path: Path = profile_path
         self.reason: str = reason
-        super().__init__(f"config profile error: {profile_path}: {reason}.")
+        super().__init__(f"system profile error: {profile_path}: {reason}.")
 
 
 ##
@@ -93,19 +93,19 @@ class ConfigProfileError(ConfigPipelineError):
 ##
 
 
-class ConfigRegistryError(ConfigPipelineError):
-    """Two concepts collide on one `concept_key` (`FUL-2`)."""
+class ConfigNameError(ConfigPipelineError):
+    """Two configs collide on one `config_name` (`FUL-2`)."""
 
     def __init__(
         self,
         *,
-        concept_key: str,
+        config_name: str,
         paths: tuple[Path, ...],
     ) -> None:
-        self.concept_key: str = concept_key
+        self.config_name: str = config_name
         self.paths: tuple[Path, ...] = paths
         searched = ", ".join(str(path) for path in paths)
-        super().__init__(f"duplicate concept key: `{concept_key}`; found in {searched}.")
+        super().__init__(f"duplicate config key: `{config_name}`; found in {searched}.")
 
 
 class SubscriptionError(ConfigPipelineError):
@@ -121,8 +121,8 @@ class SubscriptionError(ConfigPipelineError):
         super().__init__(f"unknown subscription(s): {joined}.")
 
 
-class ChoiceGroupError(ConfigPipelineError):
-    """More than one subscribed concept shares a choice `group` (`FIL-4`)."""
+class AlternativesError(ConfigPipelineError):
+    """More than one subscribed config shares a choice `alternatives` (`FIL-4`)."""
 
     def __init__(
         self,
@@ -130,14 +130,14 @@ class ChoiceGroupError(ConfigPipelineError):
         group: str,
         members: tuple[str, ...],
     ) -> None:
-        self.group: str = group
+        self.alternatives: str = group
         self.members: tuple[str, ...] = members
         joined = ", ".join(f"`{member}`" for member in members)
-        super().__init__(f"choice group `{group}` has more than one subscribed member; got {joined}.")
+        super().__init__(f"alternatives `{group}` has more than one subscribed member; got {joined}.")
 
 
 class ResolutionError(ConfigPipelineError):
-    """One or more subscribed concepts cannot resolve to a `config_plan`."""
+    """One or more subscribed configs cannot resolve to a `setup_plan`."""
 
     def __init__(
         self,

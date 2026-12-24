@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import errors
-from system_configs.config_pipeline import load_config_profile
+from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import load_system_profile
 
 ##
 ## === HELPERS
@@ -35,7 +35,7 @@ def _write_profile(
 ##
 
 
-class TestLoadConfigProfile_Happy(unittest.TestCase):
+class TestLoadSystemProfile_Happy(unittest.TestCase):
 
     def test_full_profile_parses(
         self,
@@ -44,16 +44,16 @@ class TestLoadConfigProfile_Happy(unittest.TestCase):
             test_case=self,
             body="""
 tools = ["tmux", "ghostty"]
-managers = ["brew"]
-prefer_managers = ["cargo"]
-exclude_managers = ["dnf"]
+package_managers = ["brew"]
+prefer_package_managers = ["cargo"]
+exclude_package_managers = ["dnf"]
 """,
         )
-        profile = load_config_profile.load_config_profile(profile_path=profile_path)
+        profile = load_system_profile.load_system_profile(profile_path=profile_path)
         self.assertEqual(profile.tools, ("tmux", "ghostty"))
-        self.assertEqual(profile.managers, ("brew",))
-        self.assertEqual(profile.prefer_managers, ("cargo",))
-        self.assertEqual(profile.exclude_managers, ("dnf",))
+        self.assertEqual(profile.package_managers, ("brew",))
+        self.assertEqual(profile.prefer_package_managers, ("cargo",))
+        self.assertEqual(profile.exclude_package_managers, ("dnf",))
 
     def test_missing_fields_default_empty(
         self,
@@ -62,12 +62,12 @@ exclude_managers = ["dnf"]
             test_case=self,
             body="tools = [\"tmux\"]\n",
         )
-        profile = load_config_profile.load_config_profile(profile_path=profile_path)
+        profile = load_system_profile.load_system_profile(profile_path=profile_path)
         self.assertEqual(profile.editors, ())
-        self.assertEqual(profile.managers, ())
+        self.assertEqual(profile.package_managers, ())
 
 
-class TestLoadConfigProfile_Errors(unittest.TestCase):
+class TestLoadSystemProfile_Errors(unittest.TestCase):
 
     def test_non_list_field_raises(
         self,
@@ -76,8 +76,8 @@ class TestLoadConfigProfile_Errors(unittest.TestCase):
             test_case=self,
             body='tools = "tmux"\n',
         )
-        with self.assertRaises(errors.ConfigProfileError):
-            load_config_profile.load_config_profile(profile_path=profile_path)
+        with self.assertRaises(config_problems.SystemProfileError):
+            load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_non_string_item_raises(
         self,
@@ -86,8 +86,8 @@ class TestLoadConfigProfile_Errors(unittest.TestCase):
             test_case=self,
             body="tools = [1, 2]\n",
         )
-        with self.assertRaises(errors.ConfigProfileError):
-            load_config_profile.load_config_profile(profile_path=profile_path)
+        with self.assertRaises(config_problems.SystemProfileError):
+            load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_invalid_toml_raises(
         self,
@@ -96,8 +96,8 @@ class TestLoadConfigProfile_Errors(unittest.TestCase):
             test_case=self,
             body="tools = [",
         )
-        with self.assertRaises(errors.ConfigProfileError):
-            load_config_profile.load_config_profile(profile_path=profile_path)
+        with self.assertRaises(config_problems.SystemProfileError):
+            load_system_profile.load_system_profile(profile_path=profile_path)
 
 
 ##

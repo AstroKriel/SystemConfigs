@@ -1,0 +1,17 @@
+name = "Tmux"
+
+[detect]
+command = "tmux"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "tmux"
+[[install]]
+when = { package_manager = "pacman" }
+package = "tmux"
+
+# The whole config folder (tmux.conf, conf/, bin/) links to ~/.config/tmux.
+[[link]]
+source = "."
+target = "~/.config/tmux"
+mode   = "link"

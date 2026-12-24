@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_spec
-from system_configs.config_pipeline import discover_config
-from system_configs.config_pipeline import errors
+from system_configs.config_pipeline import config_manifest
+from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import config_problems
 
 ##
 ## === FIXTURES
@@ -21,24 +21,24 @@ from system_configs.config_pipeline import errors
 TMUX = """
 name = "Tmux"
 [[install]]
-when = { manager = "pacman" }
-pkg  = "tmux"
+when = { package_manager = "pacman" }
+package = "tmux"
 """
 
-## concept-level `needs` with a target that is not itself a concept (`FUL-5`).
+## config-level `dependencies` with a target that is not itself a config (`FUL-5`).
 CONKY = """
 name = "Conky"
-needs = ["lua"]
+dependencies = ["lua"]
 [[install]]
-when = { manager = "pacman" }
-pkg  = "conky"
+when = { package_manager = "pacman" }
+package = "conky"
 """
 
 BAD_WHEN_KEY = """
 name = "Broken"
 [[install]]
 when = { os = "linux" }
-pkg  = "broken"
+package = "broken"
 """
 
 
@@ -48,20 +48,20 @@ def _make_configs_root(
     tree: dict[str, dict[str, str | None]],
 ) -> Path:
     """
-    Build a temporary `configs/` tree from `{group: {concept: body_or_None}}`.
+    Build a temporary `configs/` tree from `{group: {config: body_or_None}}`.
 
-    A `None` body creates the concept directory without a `_config_spec.toml`,
-    for the missing-spec case.
+    A `None` body creates the config directory without a `_manifest.toml`,
+    for the missing-manifest case.
     """
     temporary_dir = tempfile.TemporaryDirectory()
     test_case.addCleanup(temporary_dir.cleanup)
     configs_root = Path(temporary_dir.name)
-    for group, concepts in tree.items():
-        for concept, body in concepts.items():
-            concept_dir = configs_root / group / concept
-            concept_dir.mkdir(parents=True)
+    for category, configs in tree.items():
+        for config, body in configs.items():
+            config_dir = configs_root / category / config
+            config_dir.mkdir(parents=True)
             if body is not None:
-                (concept_dir / config_spec.SPEC_FILENAME).write_text(body)
+                (config_dir / config_manifest.MANIFEST_FILENAME).write_text(body)
     return configs_root
 
 
@@ -82,19 +82,19 @@ class TestDiscover_Happy(unittest.TestCase):
                 "extras": {"conky": CONKY},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
         self.assertEqual(
-            registry.keys(),
+            inventory.keys(),
             ("conky", "tmux"),
         )
 
     def test_groups_override_scopes_the_scan(
         self,
     ):
-        ## a concept dir with no spec sits under a group not passed in
-        ## `groups`; it must never be visited, or this would raise.
+        ## a config dir with no manifest sits under a group not passed in
+        ## `categories`; it must never be visited, or this would raise.
         configs_root = _make_configs_root(
             test_case=self,
             tree={
@@ -102,12 +102,12 @@ class TestDiscover_Happy(unittest.TestCase):
                 "extras": {"broken": None},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
-            groups=("tools",),
+            categories=("tools",),
         )
         self.assertEqual(
-            registry.keys(),
+            inventory.keys(),
             ("tmux",),
         )
 
@@ -120,12 +120,12 @@ class TestDiscover_Happy(unittest.TestCase):
                 "tools": {"tmux": TMUX, "conky": CONKY},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
         self.assertEqual(
-            list(registry.keys()),
-            sorted(registry.keys()),
+            list(inventory.keys()),
+            sorted(inventory.keys()),
         )
 
     def test_relationships_preserved(
@@ -137,12 +137,12 @@ class TestDiscover_Happy(unittest.TestCase):
                 "extras": {"conky": CONKY},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        ## `FUL-4`: `needs` recorded, not flattened. `FUL-5`: unknown target kept.
+        ## `FUL-4`: `dependencies` recorded, not flattened. `FUL-5`: unknown target kept.
         self.assertEqual(
-            registry["conky"].needs,
+            inventory["conky"].dependencies,
             ("lua",),
         )
 
@@ -156,13 +156,13 @@ class TestDiscover_Happy(unittest.TestCase):
                 "extras": {"conky": CONKY},
             },
         )
-        first = discover_config.discover_full_config_registry(
+        first = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        second = discover_config.discover_full_config_registry(
+        second = discover_configs.discover_configs(
             configs_root=configs_root,
         )
-        ## `FUL-3`: same tree yields an equal registry.
+        ## `FUL-3`: same tree yields an equal inventory.
         self.assertEqual(
             first,
             second,
@@ -178,16 +178,16 @@ class TestDiscover_Happy(unittest.TestCase):
                 "randomgroup": {"conky": CONKY},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
         ## `FUL-1`: the group set is explicit; `randomgroup` is never scanned.
         self.assertEqual(
-            registry.keys(),
+            inventory.keys(),
             ("tmux",),
         )
 
-    def test_missing_group_dir_is_skipped(
+    def test_missing_category_dir_is_skipped(
         self,
     ):
         configs_root = _make_configs_root(
@@ -196,11 +196,11 @@ class TestDiscover_Happy(unittest.TestCase):
                 "tools": {"tmux": TMUX},
             },
         )
-        registry = discover_config.discover_full_config_registry(
+        inventory = discover_configs.discover_configs(
             configs_root=configs_root,
         )
         self.assertEqual(
-            len(registry),
+            len(inventory),
             1,
         )
 
@@ -218,15 +218,15 @@ class TestDiscover_Errors(unittest.TestCase):
             },
         )
         with self.assertRaises(
-            errors.AggregatedConfigError,
+            config_problems.AggregatedConfigError,
         ) as caught:
-            discover_config.discover_full_config_registry(
+            discover_configs.discover_configs(
                 configs_root=configs_root,
             )
-        ## `FUL-2`: the duplicate surfaces as a typed `ConfigRegistryError`.
+        ## `FUL-2`: the duplicate surfaces as a typed `ConfigNameError`.
         self.assertTrue(
             any(
-                isinstance(error, errors.ConfigRegistryError)
+                isinstance(error, config_problems.ConfigNameError)
                 for error in caught.exception.errors
             ),
         )
@@ -242,9 +242,9 @@ class TestDiscover_Errors(unittest.TestCase):
         )
         ## `FUL-6`: no partial registry is returned; the build raises.
         with self.assertRaises(
-            errors.AggregatedConfigError,
+            config_problems.AggregatedConfigError,
         ):
-            discover_config.discover_full_config_registry(
+            discover_configs.discover_configs(
                 configs_root=configs_root,
             )
 
@@ -259,9 +259,9 @@ class TestDiscover_Errors(unittest.TestCase):
             },
         )
         with self.assertRaises(
-            errors.AggregatedConfigError,
+            config_problems.AggregatedConfigError,
         ) as caught:
-            discover_config.discover_full_config_registry(
+            discover_configs.discover_configs(
                 configs_root=configs_root,
             )
         ## aggregation reports every fault before exiting, not just the first.

@@ -8,8 +8,8 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import detect_system
-from system_configs.config_pipeline import system_descriptor
+from system_configs.config_pipeline import detect_system_state
+from system_configs.config_pipeline import system_state
 
 ##
 ## === TEST SUITE
@@ -22,7 +22,7 @@ class TestDetectSystem_PlatformTags(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_platform_tags(system_name="Darwin", os_release=None, session_type=None),
+            detect_system_state._detect_platform_tags(system_name="Darwin", os_release=None, session_type=None),
             ("macos",),
         )
 
@@ -30,7 +30,7 @@ class TestDetectSystem_PlatformTags(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_platform_tags(
+            detect_system_state._detect_platform_tags(
                 system_name="Linux",
                 os_release={"ID": "arch"},
                 session_type="x11",
@@ -41,10 +41,10 @@ class TestDetectSystem_PlatformTags(unittest.TestCase):
     def test_arch_wayland_not_recognised(
         self,
     ):
-        ## only `arch-x11` is in `capability_map` today; a session type this
+        ## only `arch-x11` is in `package_managers` today; a session type this
         ## map has no opinion on yields no tag, not a guess.
         self.assertEqual(
-            detect_system._detect_platform_tags(
+            detect_system_state._detect_platform_tags(
                 system_name="Linux",
                 os_release={"ID": "arch"},
                 session_type="wayland",
@@ -56,7 +56,7 @@ class TestDetectSystem_PlatformTags(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_platform_tags(
+            detect_system_state._detect_platform_tags(
                 system_name="Linux",
                 os_release={"ID": "ubuntu"},
                 session_type="x11",
@@ -68,7 +68,7 @@ class TestDetectSystem_PlatformTags(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_platform_tags(system_name="Linux", os_release=None, session_type="x11"),
+            detect_system_state._detect_platform_tags(system_name="Linux", os_release=None, session_type="x11"),
             (),
         )
 
@@ -79,7 +79,7 @@ class TestDetectSystem_PresentManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_present_managers(
+            detect_system_state._detect_package_managers(
                 candidates=("pacman", "aur", "cargo"),
                 which_fn=lambda command: "/usr/bin/x" if command in {"pacman", "cargo"} else None,
             ),
@@ -89,7 +89,7 @@ class TestDetectSystem_PresentManagers(unittest.TestCase):
     def test_aur_checked_via_its_manager_check_command(
         self,
     ):
-        ## `aur` has no binary of its own; `MANAGER_CHECK_COMMAND` maps it to
+        ## `aur` has no binary of its own; `CMD_BY_PACKAGE_MANAGER` maps it to
         ## `paru` (this repo's AUR helper), not the literal string `"aur"`.
         seen: list[str] = []
 
@@ -99,7 +99,7 @@ class TestDetectSystem_PresentManagers(unittest.TestCase):
             seen.append(command)
             return "/usr/bin/paru" if command == "paru" else None
 
-        result = detect_system._detect_present_managers(candidates=("aur",), which_fn=which_fn)
+        result = detect_system_state._detect_package_managers(candidates=("aur",), which_fn=which_fn)
         self.assertEqual(result, ("aur",))
         self.assertEqual(seen, ["paru"])
 
@@ -107,7 +107,7 @@ class TestDetectSystem_PresentManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            detect_system._detect_present_managers(candidates=(), which_fn=lambda command: "/usr/bin/x"),
+            detect_system_state._detect_package_managers(candidates=(), which_fn=lambda command: "/usr/bin/x"),
             (),
         )
 
@@ -119,8 +119,8 @@ class TestDetectSystem_Smoke(unittest.TestCase):
     ):
         ## impure and host-dependent; only asserts it runs and returns the
         ## right shape, never a specific value (`config_plan.md` "Isolation").
-        result = detect_system.detect_system()
-        self.assertIsInstance(result, system_descriptor.SystemDescriptor)
+        result = detect_system_state.detect_system_state()
+        self.assertIsInstance(result, system_state.SystemState)
 
 
 ##

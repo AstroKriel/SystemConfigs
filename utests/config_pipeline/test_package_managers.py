@@ -8,7 +8,7 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import capability_map
+from system_configs.config_pipeline import package_managers
 
 ##
 ## === TEST SUITE
@@ -21,7 +21,7 @@ class TestCapabilityMap_CandidateManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            capability_map.candidate_managers(platform_tags=("arch-x11",)),
+            package_managers.get_candidate_package_managers(platform_tags=("arch-x11",)),
             ("pacman", "aur"),
         )
 
@@ -29,7 +29,7 @@ class TestCapabilityMap_CandidateManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            capability_map.candidate_managers(platform_tags=("macos", "arch-x11")),
+            package_managers.get_candidate_package_managers(platform_tags=("macos", "arch-x11")),
             ("brew", "pacman", "aur"),
         )
 
@@ -37,7 +37,7 @@ class TestCapabilityMap_CandidateManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            capability_map.candidate_managers(platform_tags=("hpc",)),
+            package_managers.get_candidate_package_managers(platform_tags=("hpc",)),
             (),
         )
 
@@ -45,7 +45,7 @@ class TestCapabilityMap_CandidateManagers(unittest.TestCase):
         self,
     ):
         self.assertEqual(
-            capability_map.candidate_managers(platform_tags=()),
+            package_managers.get_candidate_package_managers(platform_tags=()),
             (),
         )
 
