@@ -5,11 +5,16 @@ description = "Personal dotfiles setup scripts and tracked configuration files."
 readme = "README.md"
 authors = [{ name = "Neco Kriel", email = "necokriel@gmail.com" }]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "huginn",
+]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.uv.sources]
+huginn = { git = "https://github.com/AstroKriel/TerminalInterface", rev = "86f950a92f88de862e65ca1b01992dd8e8f0d896" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/system_configs"]
