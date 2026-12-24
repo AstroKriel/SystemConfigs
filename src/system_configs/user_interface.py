@@ -23,9 +23,11 @@ from system_configs.config_pipeline import build_setup_plan
 from system_configs.config_pipeline import change_links
 from system_configs.config_pipeline import compare_links
 from system_configs.config_pipeline import config_inventory
+from system_configs.config_pipeline import config_manifest
 from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import index_rules
 from system_configs.config_pipeline import install_packages
 from system_configs.config_pipeline import link_record
 from system_configs.config_pipeline import load_system_profile
@@ -153,8 +155,9 @@ def _find_differences(
     for action in plan.actions:
         if (action.generated_file is not None) and (action.config_name is not None):
             try:
-                new_text = merge_jsonc_files.merge_jsonc_files(
-                    source_dir=paths.repo_dir / action.generated_file.source_path,
+                new_text = _generate_text(
+                    generated_file=action.generated_file,
+                    paths=paths,
                 )
             except ValueError as error:
                 problems.append(str(error))
@@ -202,6 +205,24 @@ def _find_differences(
         ),
         targets_passed_over=targets_passed_over,
     )
+
+
+def _generate_text(
+    *,
+    generated_file: config_manifest.GeneratedFile,
+    paths: machine_paths.MachinePaths,
+) -> str:
+    """Return what a generated file should hold; its paths are relative to the repo."""
+    source_dir = paths.repo_dir / generated_file.source_path
+    match generated_file.kind:
+        case config_manifest.GenerateKind.MERGE_JSONC:
+            return merge_jsonc_files.merge_jsonc_files(source_dir=source_dir)
+        case config_manifest.GenerateKind.INDEX_RULES:
+            return index_rules.index_rules(
+                source_dir=source_dir,
+                shown_rules_dir=paths.get_shown_path(path=paths.links_root / generated_file.source_path),
+                shown_repo_dir=paths.get_shown_path(path=paths.links_root),
+            )
 
 
 def _find_links_to_remove(
@@ -398,7 +419,7 @@ def _apply_differences(
     for outdated_file in differences.outdated_files:
         manage_shell.run_fn(
             fn=_write_generated_file,
-            purpose=f"merge the source files of `{outdated_file.config_name}` into one",
+            purpose=f"build a file of `{outdated_file.config_name}` from its source files",
             fn_kwargs={
                 "output_path": outdated_file.output_path,
                 "text": outdated_file.new_text,

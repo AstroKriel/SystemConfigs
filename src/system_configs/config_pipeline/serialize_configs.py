@@ -84,9 +84,20 @@ def _manifest_to_table(
         "links": [_link_to_table(link=_link) for _link in manifest.links],
         "alternatives": manifest.alternatives,
         "dependencies": list(manifest.dependencies),
-        "generated_files": [dataclasses.asdict(_file) for _file in manifest.generated_files],
+        "generated_files": [_generated_file_to_table(generated_file=_file) for _file in manifest.generated_files],
         "setup_steps": [_setup_step_to_table(setup_step=_step) for _step in manifest.setup_steps],
         "fix": _fix_to_table(fix=manifest.fix),
+    }
+
+
+def _generated_file_to_table(
+    *,
+    generated_file: config_manifest.GeneratedFile,
+) -> dict[str, object]:
+    return {
+        "source_path": generated_file.source_path,
+        "output_path": generated_file.output_path,
+        "kind": _enum_member_to_text(member=generated_file.kind),
     }
 
 
@@ -255,10 +266,21 @@ def _manifest_from_table(
         alternatives=cast("str | None", table["alternatives"]),
         dependencies=tuple(cast(list[str], table["dependencies"])),
         generated_files=tuple(
-            config_manifest.GeneratedFile(**cast(dict[str, str], _table)) for _table in generated_file_tables
+            _generated_file_from_table(table=cast(dict[str, str], _table)) for _table in generated_file_tables
         ),
         setup_steps=tuple(_setup_step_from_table(table=_table) for _table in setup_step_tables),
         fix=_fix_from_table(table=cast("dict[str, str] | None", table["fix"])),
+    )
+
+
+def _generated_file_from_table(
+    *,
+    table: dict[str, str],
+) -> config_manifest.GeneratedFile:
+    return config_manifest.GeneratedFile(
+        source_path=table["source_path"],
+        output_path=table["output_path"],
+        kind=config_manifest.GenerateKind(table["kind"]),
     )
 
 

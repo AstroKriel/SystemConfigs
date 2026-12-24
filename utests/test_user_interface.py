@@ -17,6 +17,7 @@ from pathlib import Path
 from scripts.setup import save_reference_links
 from system_configs import project_dirs
 from utests.config_pipeline import make_configs
+from utests.setup import expected_links
 
 ##
 ## === HELPERS
@@ -161,9 +162,9 @@ def _load_home_links(
     *,
     profile_name: str,
 ) -> dict[str, str]:
-    """Return the reference links in the home folder; the others need `sudo`, so a temporary home leaves them out."""
-    reference_links = save_reference_links.load_reference_links(profile_name=profile_name)
-    return {_target: _source for _target, _source in reference_links.items() if _target.startswith("~/")}
+    """Return the expected links in the home folder; the others need `sudo`, so a temporary home leaves them out."""
+    all_links = expected_links.load_expected_links(profile_name=profile_name)
+    return {_target: _source for _target, _source in all_links.items() if _target.startswith("~/")}
 
 
 ##
@@ -182,9 +183,9 @@ class TestUserInterface_Apply(unittest.TestCase):
                     test_case=self,
                     profile_name=profile_name,
                 )
-                expected_links = _load_home_links(profile_name=profile_name)
+                home_links = _load_home_links(profile_name=profile_name)
                 machine.run_and_check("apply", "--links-only")
-                self.assertEqual(machine.get_links(), expected_links)
+                self.assertEqual(machine.get_links(), home_links)
                 files = machine.get_files()
                 output = machine.run_and_check("apply", "--links-only")
                 self.assertIn("everything was already in place", output)

@@ -3,8 +3,19 @@ name = "Rules"
 [[install]]
 kind = "config-only"
 
-# one link per file, so that `~/.rules/` can also hold the generated index.
+# one link per file, so that a rule added by hand to `~/.rules/` stays out of this repo.
 [[link]]
 source = "."
 target = "~/.rules"
 mode   = "link-each-file"
+
+# the index lists every rule with its first lines, and says where this clone is, so it is not tracked.
+[[generate]]
+kind   = "index-rules"
+source = "."
+output = "README.md"
+
+[[link]]
+source = "README.md"
+target = "~/.rules/README.md"
+mode   = "link"

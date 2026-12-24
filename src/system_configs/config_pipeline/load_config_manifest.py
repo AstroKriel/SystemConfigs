@@ -32,7 +32,7 @@ MANIFEST_KEYS: tuple[str, ...] = (
 WHEN_KEYS: tuple[str, ...] = ("platform_tag", "package_manager")
 DETECT_KEYS: tuple[str, ...] = ("command", "macos_app", "file")
 INSTALL_KEYS: tuple[str, ...] = ("when", "kind", "package")
-GENERATE_KEYS: tuple[str, ...] = ("source", "output")
+GENERATE_KEYS: tuple[str, ...] = ("kind", "source", "output")
 LINK_KEYS: tuple[str, ...] = ("when", "source", "target", "mode", "requires_sudo")
 SETUP_STEP_KEYS: tuple[str, ...] = ("when", "kind", "arguments")
 FIX_KEYS: tuple[str, ...] = ("problem", "delete_when")
@@ -56,6 +56,7 @@ def load_config_manifest(
         manifest = _create_manifest(raw_manifest=raw_manifest)
         links = _expand_links(
             links=manifest.links,
+            generated_paths=tuple(_file.output_path for _file in manifest.generated_files),
             config_dir=manifest_path.parent,
         )
     except (TypeError, ValueError) as error:
@@ -69,15 +70,23 @@ def load_config_manifest(
 def _expand_links(
     *,
     links: tuple[config_manifest.ConfigLink, ...],
+    generated_paths: tuple[str, ...],
     config_dir: Path,
 ) -> tuple[config_manifest.ConfigLink, ...]:
-    """Replace each `link-each-file` with a link for every file in its source folder, at any depth."""
+    """
+    Replace each `link-each-file` with a link for every file in its source folder, at any depth.
+
+    A generated file is left out, so that the links are the same before and after it is made; it
+    needs a link of its own.
+    """
     expanded_links: list[config_manifest.ConfigLink] = []
     for link in links:
         if link.mode is config_manifest.LinkMode.LINK_EACH_FILE:
             source_dir = config_dir / link.source_path
             for file_path in sorted(source_dir.rglob("*")):
-                file_is_linked = file_path.is_file() and not _check_file_is_skipped(file_name=file_path.name)
+                file_is_generated = file_path.relative_to(config_dir).as_posix() in generated_paths
+                file_is_skipped = file_is_generated or _check_file_is_skipped(file_name=file_path.name)
+                file_is_linked = file_path.is_file() and not file_is_skipped
                 if file_is_linked:
                     expanded_link = dataclasses.replace(
                         link,
@@ -232,6 +241,11 @@ def _create_generated_file(
         output_path=validate_fields.as_text(
             raw_generated_file.get("output"),
             param_name="generate.output",
+        ),
+        kind=validate_fields.as_enum_member(
+            raw_generated_file.get("kind", config_manifest.GenerateKind.MERGE_JSONC.value),
+            enum_type=config_manifest.GenerateKind,
+            param_name="generate.kind",
         ),
     )
 

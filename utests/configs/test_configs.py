@@ -20,6 +20,7 @@ from system_configs.config_pipeline import select_configs
 from system_configs.config_pipeline import serialize_configs
 from system_configs.config_pipeline import setup_plan
 from system_configs.config_pipeline import system_state
+from utests.setup import expected_links
 
 ##
 ## === HELPERS
@@ -109,7 +110,7 @@ class TestConfigs_Profiles(unittest.TestCase):
                 )
                 self.assertEqual(
                     _get_links(plan=plan),
-                    save_reference_links.load_reference_links(profile_name=profile_name),
+                    expected_links.load_expected_links(profile_name=profile_name),
                 )
 
     def test_new_pc_gets_the_same_links(
@@ -124,7 +125,7 @@ class TestConfigs_Profiles(unittest.TestCase):
                 self.assertEqual(plan.skipped_configs, ())
                 self.assertEqual(
                     _get_links(plan=plan),
-                    save_reference_links.load_reference_links(profile_name=profile_name),
+                    expected_links.load_expected_links(profile_name=profile_name),
                 )
 
     def test_nothing_is_installed_on_hpc(

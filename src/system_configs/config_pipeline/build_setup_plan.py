@@ -464,6 +464,7 @@ def plan_files(
                     config=config,
                     path=_file.output_path,
                 ),
+                kind=_file.kind,
             ),
         ) for _file in config.manifest.generated_files
     ]
