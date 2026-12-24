@@ -93,7 +93,7 @@ def _get_title(*, md_path: Path) -> str:
 
 
 def _strip_h1(*, content: str) -> str:
-    result = []
+    result: list[str] = []
     found = False
     for line in content.splitlines():
         if not found and line.startswith("# "):
