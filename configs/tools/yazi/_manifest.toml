@@ -1,0 +1,17 @@
+name = "Yazi"
+
+[detect]
+command = "yazi"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "yazi"
+[[install]]
+when = { package_manager = "pacman" }
+package = "yazi"
+
+# The whole config folder links to ~/.config/yazi.
+[[link]]
+source = "."
+target = "~/.config/yazi"
+mode   = "link"

@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 ## local
-from local_helpers import project_dirs
+from system_configs import project_dirs
 
 ##
 ## === CONFIG

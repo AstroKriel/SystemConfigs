@@ -15,8 +15,8 @@ from scripts.setup import extras as setup_extras
 from scripts.setup import rules_files as setup_rules
 from scripts.setup import shell as setup_shell
 from scripts.setup import tools as setup_tools
-from local_helpers import load_profiles
-from local_helpers import log_messages
+from system_configs import load_profiles
+from system_configs import log_messages
 
 ##
 ## === SCRIPT CONFIG
