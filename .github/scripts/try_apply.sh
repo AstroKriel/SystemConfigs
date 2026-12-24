@@ -33,8 +33,9 @@ run_tool --dry-run apply
 [[ "$(cat "${HOME}/.zshrc")" == "mine" ]]
 
 echo "== apply installs and links"
+## one yes for the question of `apply`, then empty lines, which give paru its default answers.
 ## `yes` ends with an error once nothing reads it any more.
-(yes || true) | run_tool apply
+(echo "y"; yes "" || true) | run_tool apply
 
 echo "== a second apply changes nothing"
 output="$(run_tool apply < /dev/null)"
