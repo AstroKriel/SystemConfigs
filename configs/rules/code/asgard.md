@@ -4,6 +4,64 @@ Conventions for the `Asgard` project, complementing and overriding the general `
 
 ---
 
+## Analysis Philosophy
+
+Simulation data is evidence. A value that looks wrong is a finding about the simulation, or about the code that read it, and the person running the analysis needs to see it. A library that repairs the value hides the finding, and the result still looks valid.
+
+| Principle | Detail |
+|---|---|
+| No coercion | a library never changes, fills in, or drops data without being told to; this applies the "No coercion" rule in [`<rules>/code/python/functions.md`](python/functions.md) to simulation data |
+| Report, do not repair | suspicious data ends the calculation, or is reported with a warning; it is never replaced with a value that looks valid, such as `0` |
+| The caller decides | leaving out or amending cells is a step the caller writes, never a default inside a library |
+| Measurements can be judged | a measurement comes with a way to tell how far to trust it, e.g. an estimated error beside a gradient |
+| Results can be traced | an output records the code version and the settings that made it |
+
+### When Data Looks Wrong
+
+Loading and calculating are separate steps. Loading returns what the simulation wrote, so bad data can always be inspected. A calculation checks the data it depends on.
+
+| Case | Example | What the library does |
+|---|---|---|
+| Unphysical data | density that is zero or negative; a stored value that is NaN or infinite | raises in the calculation that needs the data |
+| Undefined result from physical data | plasma beta where the magnetic field is zero | leaves the result as NaN or infinity, and warns with the number of cells |
+| Statistic over non-finite values | a PDF or an rms of a field that holds NaN | raises, unless the caller has chosen which cells to leave out |
+| Float round-off | a discriminant of `-1e-17` that is zero in exact arithmetic | may clamp it; the docstring says so |
+
+Each check runs on its own. Finding one problem never skips the check for another, since the second problem would then go unreported.
+
+### Errors Tell the Story
+
+An error starts at the lowest level that can see the problem, and gains context on its way up to the user. The low level knows what is wrong with the array; only a higher level knows which snapshot it came from, what was being calculated, and what could fix it.
+
+- The lowest level raises, and says which quantity is wrong, in how many cells, and where the first one is.
+- A higher level that knows more catches the error, adds what it knows, and raises again with `from error`; see "Caller context" in [`<rules>/code/python/errors.md`](python/errors.md). A level with nothing to add lets the error pass.
+- The new message carries the essential facts of the one below it, since a process pool or a log may show only the last message.
+- No level of a library catches an error about the data and carries on. Checks on data therefore take no `raise_error` flag, which overrides "Soft errors" in the same file: a flag says to ignore problems, without saying which ones or why.
+- A command line tool prints the error and exits with a failure status. Results it has already saved are kept.
+
+```python
+try:
+    <validation_module>.ensure_<criteria>(
+        array=<array>,
+        param_name="<quantity>",
+    )
+except ValueError as error:
+    raise ValueError(
+        f"cannot compute <result> for {<snapshot>}: {error} <how to fix it>.",
+    ) from error
+```
+
+### Continuing Past Bad Data
+
+Unphysical data, such as zero density, usually means that the simulation has to be rerun. When the analysis continues instead, it does so through a deliberate step in the project's own code:
+
+1. Choose the cells, or the snapshots, that are affected.
+2. Leave them out, or amend them, and say why in the code.
+3. Pass that choice to the calculation.
+4. Record in the output how many cells were left out or amended.
+
+---
+
 ## Data Representation
 
 Return data with the dtype it has on disk; do not promote a quantity when reading it from file (e.g. `float32` to `float64`). Promote at the part of the stack where work is done with or on the quantity, that way the conversion is visible and easier to track.
