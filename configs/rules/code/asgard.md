@@ -13,7 +13,9 @@ A **bad state** is anything that makes a result undefined, or makes it mean some
 | Principle | Detail |
 |---|---|
 | No coercion | a library never changes, fills in, or drops data without being told to; this applies the "No coercion" rule in [`<rules>/code/python/functions.md`](python/functions.md) to simulation data |
-| No hidden assumptions | information the data does not hold is asked for, never guessed; a default that affects the physics is stated in the output |
+| No hidden assumptions | information the data does not hold is never guessed; the analysis stops, and says what to add to the data; a default that affects the physics is stated in the output |
+| One source | information about a simulation is read from its data, and not also taken as an argument, so that no two values can disagree |
+| No backwards compatibility | an analysis supports how things work now, and older data is brought up to date once; see [`<rules>/code/compatibility.md`](compatibility.md) |
 | The caller decides | excluding or amending data is a step the caller writes, never a default inside a library |
 | Measurements can be judged | a measurement comes with a way to tell how far to trust it, e.g. an estimated error beside a gradient |
 | Results can be traced | an output records the code version and the settings that made it |
