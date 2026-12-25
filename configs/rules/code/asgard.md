@@ -14,7 +14,7 @@ A **bad state** is anything that makes a result undefined, or makes it mean some
 |---|---|
 | No coercion | a library never changes, fills in, or drops data without being told to; this applies the "No coercion" rule in [`<rules>/code/python/functions.md`](python/functions.md) to simulation data |
 | No hidden assumptions | information the data does not hold is asked for, never guessed; a default that affects the physics is stated in the output |
-| The caller decides | leaving out or amending data is a step the caller writes, never a default inside a library |
+| The caller decides | excluding or amending data is a step the caller writes, never a default inside a library |
 | Measurements can be judged | a measurement comes with a way to tell how far to trust it, e.g. an estimated error beside a gradient |
 | Results can be traced | an output records the code version and the settings that made it |
 
@@ -39,7 +39,7 @@ A **bad state** is anything that makes a result undefined, or makes it mean some
 - Each calculation checks the data it depends on, and only that data. A stored magnetic field neither reads nor checks density; the Alfven velocity divides by density, so it stops where density is zero. A bad state can therefore go unnoticed until a calculation needs the data; checking everything up front would mean reading data that nobody asked for.
 - An infinite value is returned only where the definition gives one. Pressure divided by zero magnetic pressure is infinite; zero divided by zero has no value, so it stops.
 - The warning says how many cells are affected, and when that is expected: a magnetic field of exactly zero is normal where part of the domain starts unmagnetised, and otherwise suggests a problem with the simulation or the reading.
-- A statistic of a field that holds NaN or infinite values, such as an average, a spectrum, or a PDF, stops until the caller has chosen which cells to leave out.
+- A statistic of a field that holds NaN or infinite values, such as an average, a spectrum, or a PDF, stops until the caller has chosen which cells to exclude.
 - Each check runs on its own. Finding one problem never skips the check for another.
 - Float round-off is not a bad state: a value such as `-1e-17` that is zero in exact arithmetic may be clamped, and the docstring says so.
 
@@ -80,9 +80,9 @@ except ValueError as error:
 The first response is to fix the cause: rerun the simulation, correct the reading, supply the missing information, or ask a question the data can answer. When the analysis continues instead, it does so through a deliberate step in the project's own code:
 
 1. Choose the cells, or the snapshots, that are affected.
-2. Leave them out, or amend a copy of them, and say why in the code.
+2. Exclude them, or amend a copy of them, and say why in the code.
 3. Pass that choice to the calculation.
-4. Record in the output what was left out or amended, and how much.
+4. Record in the output what was excluded or amended, and how much.
 
 ---
 
