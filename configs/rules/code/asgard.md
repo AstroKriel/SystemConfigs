@@ -33,10 +33,13 @@ A **bad state** is anything that makes a result undefined, or makes it mean some
 | Response | When | Example |
 |---|---|---|
 | Stop | the result would be undefined, or would mean something other than what was asked for | velocity where density is zero; a PDF of values that include NaN |
-| Warn | the result is well defined but less trustworthy, or it is undefined in places for a physical reason | an estimate used where the solver's own value was not saved; plasma beta where there is no magnetic field, which stays infinite |
+| Warn | the result is well defined but less trustworthy, or it is undefined in places for a physical reason | an estimate used where the solver's own value was not saved; plasma beta where the magnetic field is exactly zero, which is returned as infinite |
 
 - Loading and calculating are separate steps. Loading returns what the simulation wrote, so a bad state can always be inspected.
 - Each calculation checks the data it depends on, and only that data. A stored magnetic field neither reads nor checks density; the Alfven velocity divides by density, so it stops where density is zero. A bad state can therefore go unnoticed until a calculation needs the data; checking everything up front would mean reading data that nobody asked for.
+- An infinite value is returned only where the definition gives one. Pressure divided by zero magnetic pressure is infinite; zero divided by zero has no value, so it stops.
+- The warning says how many cells are affected, and when that is expected: a magnetic field of exactly zero is normal where part of the domain starts unmagnetised, and otherwise suggests a problem with the simulation or the reading.
+- A statistic of a field that holds NaN or infinite values, such as an average, a spectrum, or a PDF, stops until the caller has chosen which cells to leave out.
 - Each check runs on its own. Finding one problem never skips the check for another.
 - Float round-off is not a bad state: a value such as `-1e-17` that is zero in exact arithmetic may be clamped, and the docstring says so.
 
