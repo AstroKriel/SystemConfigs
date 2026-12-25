@@ -18,7 +18,9 @@ Simulation data is evidence. A value that looks wrong is a finding about the sim
 
 ### When Data Looks Wrong
 
-Loading and calculating are separate steps. Loading returns what the simulation wrote, so bad data can always be inspected. A calculation checks the data it depends on.
+Loading and calculating are separate steps. Loading returns what the simulation wrote, so bad data can always be inspected. Each calculation checks the data it depends on, and only that data.
+
+A quantity that does not use density, such as a stored magnetic field, neither reads nor checks density, and gives no warning about it. A quantity that divides by density, such as the Alfven velocity, or the velocity where a code stores momentum, is undefined where density is zero, so it raises. Bad data can therefore go unnoticed until a calculation needs it; checking every quantity up front would mean reading data that nobody asked for.
 
 | Case | Example | What the library does |
 |---|---|---|
@@ -53,7 +55,7 @@ except ValueError as error:
 
 ### Continuing Past Bad Data
 
-Unphysical data, such as zero density, usually means that the simulation has to be rerun. When the analysis continues instead, it does so through a deliberate step in the project's own code:
+Unphysical data, such as zero density, means that something broke: either the simulation, which is then fixed and rerun, or the code that read it, which is then fixed. When the analysis continues instead, it does so through a deliberate step in the project's own code:
 
 1. Choose the cells, or the snapshots, that are affected.
 2. Leave them out, or amend them, and say why in the code.
