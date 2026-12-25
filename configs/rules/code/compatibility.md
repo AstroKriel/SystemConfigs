@@ -21,5 +21,5 @@ Code describes how things should work now. It does not keep supporting how they 
 | Rule | Detail |
 |---|---|
 | Stop, never misread | old input stops with an error that says what is missing and how to update it |
-| Old results are not reused | when the meaning of a saved result changes, so does its file name, so that a result saved before is computed again and never picked up by mistake |
+| Old results are not reused | a saved result records what it was computed from, and is only reused if that still matches; anything else is computed again, with a warning. The file name does not hint at how things used to work |
 | Say what breaks | the pull request lists what no longer works, and what to do about it |
