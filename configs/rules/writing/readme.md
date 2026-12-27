@@ -12,11 +12,11 @@ Sections come in this order. Leave out one that has nothing to say.
 |---|---|
 | Title | the GitHub name; round brackets, `` (`<package>`; <origin of the name>) ``, only for projects directly related to Asgard |
 | Opening | the problem, what the project does about it, then its scope; one paragraph, with no tagline |
-| Getting set up | every install command, each labelled by what it installs |
+| Getting set up | every install command, each labelled by what it installs; never `pip install <package>` for a package that is not on PyPI, since the name may belong to someone else |
 | Quick start | one `###` per goal, named after the goal: `### <Doing the thing>`; each holds a command or snippet, then its caveats |
 | Running the test suite | the commands |
 | Project layout | a tree of folders, one line each; no files, because a list of files goes stale |
-| References, acknowledgements, license | last |
+| References, acknowledgements, license | last; each reference says what it is cited for |
 
 The README covers what a user needs. How the code works belongs in docstrings, and how to remake a figure belongs in the demo that makes it.
 
