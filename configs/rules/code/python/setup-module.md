@@ -14,9 +14,13 @@ How to set up a Python library package, covering build backend, Python version, 
 │   └── <package>/  # the installable package
 │       ├── __init__.py
 │       └── py.typed  # tells type checkers the package is typed
+├── demos/  # examples that show what the package does
+├── gallery/  # the figures in the README
 ├── utests/  # unit tests
 └── vtests/  # validation tests
 ```
+
+`demos/` and `gallery/` work as in [`setup-project.md`](setup-project.md).
 
 ---
 
