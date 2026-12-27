@@ -14,11 +14,37 @@ How to set up a Python project, from package manager and `pyproject.toml` throug
 │   └── <package>/  # reusable library logic; installable as a package
 │       └── __init__.py
 ├── scripts/  # entry-point scripts
-└── utests/  # unit tests
+├── demos/  # examples that show what the project does
+├── gallery/  # the figures in the README
+├── utests/  # unit tests
+└── vtests/  # validation tests
 ```
 
 - Keep `scripts/` and `src/<package>/` separate from the start.
 - `scripts/` holds entry points; `src/<package>/` holds reusable logic.
+- Add `scripts/`, `demos/`, `gallery/`, and `vtests/` only when the first file arrives.
+
+---
+
+## Demos and Gallery
+
+| Folder | Holds | In git |
+|---|---|---|
+| `demos/` | `demo_<name>.py` scripts, and the quick versions of the figures that they save next to themselves | the scripts only |
+| `gallery/` | the figures that the README shows, and nothing else | yes |
+
+- A demo that makes a gallery figure has a constant, `SAVE_TO_GALLERY`, at the top. It is `False` in git; `True` raises the resolution and saves to `gallery/`.
+- The docstring of a demo says what it shows and how to run it.
+- The user approves each figure before it enters the gallery.
+- The gallery always shows the current version of the project, so remake it when the look changes.
+- Save one figure per file, named after its properties: `<subject>-<property>=<value>.png`. Panels share a file only when the comparison is the point.
+
+Ignore what the demos save:
+
+```text
+demos/*.png
+demos/*.gif
+```
 
 ---
 
