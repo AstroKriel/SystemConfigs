@@ -32,7 +32,6 @@ class SystemProfile:
     editors: tuple[str, ...]
     tools: tuple[str, ...]
     extras: tuple[str, ...]
-    link_rules: bool
     set_login_shell: bool
 
 
@@ -81,11 +80,6 @@ def create_profile(
         extras=_get_string_tuple(
             raw_profile=raw_profile,
             key="extras",
-        ),
-        link_rules=_get_bool(
-            raw_profile=raw_profile,
-            key="link_rules",
-            default=False,
         ),
         set_login_shell=_get_bool(
             raw_profile=raw_profile,

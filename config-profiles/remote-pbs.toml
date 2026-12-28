@@ -1,7 +1,5 @@
 shell = "bash"
 
-link_rules = false
-set_login_shell = false
 
 platforms = [
   "linux",
