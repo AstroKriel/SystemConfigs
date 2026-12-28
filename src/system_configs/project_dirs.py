@@ -37,7 +37,6 @@ class SourceDirs:
     workarounds: Path
     editors: Path
     tools: Path
-    rules: Path
 
 
 SOURCES = SourceDirs(
@@ -47,7 +46,6 @@ SOURCES = SourceDirs(
     workarounds=_PROJECT_ROOT / "configs" / "workarounds",
     editors=_PROJECT_ROOT / "configs" / "editors",
     tools=_PROJECT_ROOT / "configs" / "tools",
-    rules=_PROJECT_ROOT / "configs" / "rules",
 )
 
 
@@ -57,14 +55,12 @@ class TargetDirs:
 
     home: Path
     config: Path
-    rules: Path
     ssh: Path
 
 
 TARGETS = TargetDirs(
     home=_HOME,
     config=_HOME / ".config",
-    rules=_HOME / ".rules",
     ssh=_HOME / ".ssh",
 )
 
