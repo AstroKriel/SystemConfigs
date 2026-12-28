@@ -16,6 +16,7 @@ Covered by this file:
 | Student supervision | `<project-notes>/research/student-projects/<student>/` |
 | Teaching projects | `<project-notes>/teaching/<teaching-project>/` |
 | Tools | `<project-notes>/tools/<tool>/` |
+| Small projects made for fun | `<project-notes>/playground/<project>/` |
 
 ---
 
