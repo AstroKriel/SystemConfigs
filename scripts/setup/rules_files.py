@@ -28,39 +28,21 @@ LOG_MESSAGE = log_messages.make_logger_fn(SCRIPT_NAME)
 ##
 
 
-def prune_dangling_symlinks(
+def link_rules(
     *,
     dry_run: bool,
 ) -> None:
-    """Remove symlinks in TARGET_DIR that point to files no longer in RULES_DIR."""
-    for target_path in sorted(TARGET_DIR.rglob("*.md")):
-        if target_path.is_symlink() and not target_path.exists():
-            apply_shell_actions.remove_symlink(
-                target_path=target_path,
-                logger_fn=LOG_MESSAGE,
-                dry_run=dry_run,
-            )
-
-
-def link_all_rules(
-    *,
-    dry_run: bool,
-) -> None:
-    """Symlink all rule files from the dotfiles into ~/.rules/, preserving substructure."""
-    for source_path in sorted(RULES_DIR.rglob("*.md")):
-        relative_path = source_path.relative_to(RULES_DIR)
-        target_path = TARGET_DIR / relative_path
-        apply_shell_actions.ensure_dir_exists(
-            directory=target_path.parent,
-            logger_fn=LOG_MESSAGE,
-            dry_run=dry_run,
+    """Link `~/.rules` to the rules folder in the base clone of ProjectNotes."""
+    if not RULES_DIR.is_dir():
+        raise FileNotFoundError(
+            f"The rules live in ProjectNotes, and `{RULES_DIR}` does not exist; clone or pull that repo first.",
         )
-        apply_shell_actions.create_symlink(
-            source_path=source_path,
-            target_path=target_path,
-            logger_fn=LOG_MESSAGE,
-            dry_run=dry_run,
-        )
+    apply_shell_actions.create_symlink(
+        source_path=RULES_DIR,
+        target_path=TARGET_DIR,
+        logger_fn=LOG_MESSAGE,
+        dry_run=dry_run,
+    )
 
 
 ##
@@ -75,19 +57,18 @@ def remove_symlinks(
     log_messages.configure_logger(write_to_file=not dry_run)
     LOG_MESSAGE(
         log_messages.format_dry_run(
-            message="Started removing rule symlinks",
+            message="Started removing the rules symlink",
             dry_run=dry_run,
         ),
     )
-    for target_path in sorted(TARGET_DIR.rglob("*.md")):
-        apply_shell_actions.remove_symlink(
-            target_path=target_path,
-            logger_fn=LOG_MESSAGE,
-            dry_run=dry_run,
-        )
+    apply_shell_actions.remove_symlink(
+        target_path=TARGET_DIR,
+        logger_fn=LOG_MESSAGE,
+        dry_run=dry_run,
+    )
     LOG_MESSAGE(
         log_messages.format_dry_run(
-            message="Finished removing rule symlinks",
+            message="Finished removing the rules symlink",
             dry_run=dry_run,
         ),
     )
@@ -104,8 +85,7 @@ def run(
             dry_run=dry_run,
         ),
     )
-    prune_dangling_symlinks(dry_run=dry_run)
-    link_all_rules(dry_run=dry_run)
+    link_rules(dry_run=dry_run)
     LOG_MESSAGE(
         log_messages.format_dry_run(
             message="Finished linking rules",
@@ -116,7 +96,7 @@ def run(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Symlink all rule files into ~/.rules/, preserving substructure.",
+        description="Link ~/.rules to the rules folder in ProjectNotes.",
     )
     parser.add_argument(
         "--dry-run",

@@ -1,6 +1,6 @@
 # DotFiles
 
-DotFiles configures a development environment from a local system profile. The repo tracks reusable shell, editor, tool, rules, and platform extras. The active machine chooses which pieces apply through `this-system.toml`.
+DotFiles configures a development environment from a local system profile. The repo tracks reusable shell, editor, tool, and platform extras. The active machine chooses which pieces apply through `this-system.toml`.
 
 Main entry points:
 
@@ -110,7 +110,7 @@ extras = ["arch-x11/touchpad-workspace-gestures.conf"]
 | `editors` | Editor configs to apply |
 | `tools` | Tool configs to apply |
 | `extras` | Optional files or scripts under `configs/extras/` |
-| `link_rules` | Whether tracked rules are linked into `~/.rules/` |
+| `link_rules` | Whether `~/.rules` is linked to `~/repos/ProjectNotes/rules/`, where the rules live |
 | `set_login_shell` | Whether setup should call `chsh` for the selected shell |
 
 ---
@@ -168,7 +168,7 @@ Use layer modules directly when changing only one part of the setup. Direct laye
 | Tools | `uv run -m scripts.setup.tools --which <tool>` | Applies one subscribed `<tool>` |
 | Editors | `uv run -m scripts.setup.editors --which <editor>` | Applies one subscribed `<editor>` |
 | Extras | `uv run -m scripts.setup.extras --which <extras-relative-path>` | Applies one subscribed extra |
-| Rules | `uv run -m scripts.setup.rules_files` | Links rules into `~/.rules/` |
+| Rules | `uv run -m scripts.setup.rules_files` | Links `~/.rules` to the rules in ProjectNotes |
 
 Run all subscribed entries for a single layer:
 

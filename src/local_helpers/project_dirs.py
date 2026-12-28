@@ -29,7 +29,7 @@ SSH_RECORDS = _PROJECT_ROOT / "ssh_keys"
 
 @dataclass(frozen=True)
 class SourceDirs:
-    """Well-known directories within the dotfiles project."""
+    """Well-known directories that the setup links from; `rules` is in ProjectNotes, the rest are in this repo."""
 
     root: Path
     shell: Path
@@ -47,7 +47,7 @@ SOURCES = SourceDirs(
     workarounds=_PROJECT_ROOT / "configs" / "workarounds",
     editors=_PROJECT_ROOT / "configs" / "editors",
     tools=_PROJECT_ROOT / "configs" / "tools",
-    rules=_PROJECT_ROOT / "configs" / "rules",
+    rules=_HOME / "repos" / "ProjectNotes" / "rules",
 )
 
 
