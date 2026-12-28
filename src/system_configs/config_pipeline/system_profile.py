@@ -28,9 +28,6 @@ class SystemProfile:
     - `extras`:
         Config names, or the path of a file that a config links, such as `hpc/pbs.sh`.
 
-    - `link_rules`:
-        Whether to use the `rules` config.
-
     - `package_managers`:
         Which this machine must have; one that is missing is a problem, even if nothing needs it.
 
@@ -46,7 +43,6 @@ class SystemProfile:
     tools: tuple[str, ...] = ()
     editors: tuple[str, ...] = ()
     extras: tuple[str, ...] = ()
-    link_rules: bool = False
     set_login_shell: bool = True
     package_managers: tuple[str, ...] = ()
     prefer_package_managers: tuple[str, ...] = ()

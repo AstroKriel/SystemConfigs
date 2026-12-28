@@ -25,16 +25,6 @@ when = { package_manager = "brew" }
 package = "tmux"
 """
 
-RULES_MANIFEST = """
-name = "Rules"
-[[install]]
-kind = "config-only"
-[[link]]
-source = "."
-target = "~/.rules"
-mode = "link-each-file"
-"""
-
 
 def _write_manifest(
     *,
@@ -335,23 +325,6 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
 
 
 class TestLoadConfigManifest_Links(unittest.TestCase):
-
-    def test_link_each_file_becomes_one_link_per_file(
-        self,
-    ) -> None:
-        manifest_path = _write_manifest(
-            test_case=self,
-            manifest_text=RULES_MANIFEST,
-        )
-        code_dir = manifest_path.parent / "code"
-        code_dir.mkdir()
-        for file_path in (code_dir / "naming.md", manifest_path.parent / "notes.md", code_dir / ".DS_Store"):
-            file_path.touch()
-        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
-        self.assertEqual(
-            [(_link.source_path, _link.target_path) for _link in manifest.links],
-            [("code/naming.md", "~/.rules/code/naming.md"), ("notes.md", "~/.rules/notes.md")],
-        )
 
     def test_target_outside_home_must_ask_for_sudo(
         self,

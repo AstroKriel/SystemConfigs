@@ -1,8 +1,6 @@
 # Ubuntu and Linux Mint, which count as `ubuntu`; only the shell and tmux to start with.
 shell = "zsh"
 
-link_rules = false
-
 platforms = [
   "linux",
   "ubuntu",

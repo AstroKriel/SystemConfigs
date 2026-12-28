@@ -55,10 +55,6 @@ def _create_profile(
             raw_profile.get("extras", []),
             param_name="extras",
         ),
-        link_rules=validate_fields.as_bool(
-            raw_profile.get("link_rules", False),
-            param_name="link_rules",
-        ),
         set_login_shell=validate_fields.as_bool(
             raw_profile.get("set_login_shell", True),
             param_name="set_login_shell",
