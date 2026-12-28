@@ -1,13 +1,12 @@
 name: Test
 
-## rules are only text, so a change to them alone runs nothing.
+## runs only when the setup code or a config changes.
 on:
   pull_request:
     paths:
       - ".github/**"
       - "config-profiles/**"
       - "configs/**"
-      - "!configs/rules/**"
       - "scripts/**"
       - "src/**"
       - "utests/**"

@@ -10,13 +10,6 @@ from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import system_profile
 
 ##
-## === CONSTANTS
-##
-
-## the config that `link_rules` in the profile stands for.
-RULES_CONFIG_NAME: config_inventory.ConfigName = "rules"
-
-##
 ## === SELECT
 ##
 
@@ -84,8 +77,6 @@ def _get_profile_names(
         profile_names.add(names_by_linked_path.get(extra_path, extra))
     if profile.shell is not None:
         profile_names.add(profile.shell)
-    if profile.link_rules:
-        profile_names.add(RULES_CONFIG_NAME)
     return tuple(sorted(profile_names))
 
 

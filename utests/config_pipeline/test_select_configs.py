@@ -240,19 +240,6 @@ class TestSelectConfigs_TodaysProfiles(unittest.TestCase):
                 )
                 self.assertEqual(selected_configs.config_names, (config_name,))
 
-    def test_link_rules_selects_the_rules(
-        self,
-    ) -> None:
-        inventory = make_configs.make_inventory(
-            test_case=self,
-            manifest_texts={"rules": PBS_MANIFEST, "tmux": TMUX_MANIFEST},
-        )
-        selected_configs = select_configs.select_configs(
-            inventory=inventory,
-            profile=system_profile.SystemProfile(link_rules=True),
-        )
-        self.assertEqual(selected_configs.config_names, ("rules",))
-
 
 class TestSelectConfigs_Problems(unittest.TestCase):
 

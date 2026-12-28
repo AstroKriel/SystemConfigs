@@ -43,7 +43,6 @@ class TestLoadSystemProfile_Fields(unittest.TestCase):
             profile_text="""
 shell = "zsh"
 platforms = ["linux", "arch"]
-link_rules = true
 set_login_shell = false
 tools = ["tmux", "ghostty"]
 package_managers = ["brew"]
@@ -54,7 +53,6 @@ exclude_package_managers = ["dnf"]
         profile = load_system_profile.load_system_profile(profile_path=profile_path)
         self.assertEqual(profile.shell, "zsh")
         self.assertEqual(profile.platform_tags, ("linux", "arch"))
-        self.assertTrue(profile.link_rules)
         self.assertFalse(profile.set_login_shell)
         self.assertEqual(profile.tools, ("tmux", "ghostty"))
         self.assertEqual(profile.package_managers, ("brew",))

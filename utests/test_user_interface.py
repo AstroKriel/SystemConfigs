@@ -18,7 +18,6 @@ from pathlib import Path
 from scripts.setup import save_reference_links
 from system_configs import project_dirs
 from utests.config_pipeline import make_configs
-from utests.setup import expected_links
 
 ##
 ## === HELPERS
@@ -199,9 +198,9 @@ def _load_home_links(
     *,
     profile_name: str,
 ) -> dict[str, str]:
-    """Return the expected links in the home folder; the others need `sudo`, so a temporary home leaves them out."""
-    all_links = expected_links.load_expected_links(profile_name=profile_name)
-    return {_target: _source for _target, _source in all_links.items() if _target.startswith("~/")}
+    """Return the reference links in the home folder; the others need `sudo`, so a temporary home leaves them out."""
+    reference_links = save_reference_links.load_reference_links(profile_name=profile_name)
+    return {_target: _source for _target, _source in reference_links.items() if _target.startswith("~/")}
 
 
 ##
@@ -220,9 +219,9 @@ class TestUserInterface_Apply(unittest.TestCase):
                     test_case=self,
                     profile_name=profile_name,
                 )
-                home_links = _load_home_links(profile_name=profile_name)
+                expected_links = _load_home_links(profile_name=profile_name)
                 machine.run_and_check("apply", "--links-only")
-                self.assertEqual(machine.get_links(), home_links)
+                self.assertEqual(machine.get_links(), expected_links)
                 files = machine.get_files()
                 output = machine.run_and_check("apply", "--links-only")
                 self.assertIn("everything was already in place", output)
@@ -274,10 +273,15 @@ class TestUserInterface_Apply(unittest.TestCase):
             profile_name="macos",
         )
         machine.run_and_check("apply", "--links-only")
-        rule_path = next((machine.project_dir / "configs/rules/writing").rglob("*.md"))
-        rule_path.unlink()
+        target_path = machine.home_dir / ".zsh_prompt"
+        self.assertTrue(target_path.is_symlink())
+        manifest_path = machine.project_dir / "configs/shell/zsh/_manifest.toml"
+        link_text = '[[link]]\nsource = "zsh_prompt"\ntarget = "~/.zsh_prompt"\nmode   = "link"\n'
+        manifest_text = manifest_path.read_text()
+        self.assertIn(link_text, manifest_text)
+        manifest_path.write_text(manifest_text.replace(link_text, ""))
+        (manifest_path.parent / "zsh_prompt").unlink()
         machine.run_and_check("apply", "--links-only")
-        target_path = machine.home_dir / ".rules" / rule_path.relative_to(machine.project_dir / "configs/rules")
         self.assertFalse(os.path.lexists(target_path))
 
     def test_machine_linked_to_another_clone_is_left_alone(
