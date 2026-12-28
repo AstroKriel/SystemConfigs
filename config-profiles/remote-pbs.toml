@@ -1,5 +1,6 @@
 shell = "bash"
 
+set_login_shell = false
 
 platforms = [
   "linux",
