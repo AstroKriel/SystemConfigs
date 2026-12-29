@@ -78,6 +78,6 @@ sudo locale-gen
 
 See the setup manual in the private SystemNotes repo:
 
-- `~/repos/system/SystemNotes/framework/arch-x11/extras-peripherals.md`
-- `~/repos/system/SystemNotes/framework/arch-x11/keybindings-session.md`
-- `~/repos/system/SystemNotes/framework/arch-x11/arch-install.md`
+- `~/repos/Notes/systems/framework/arch-x11/extras-peripherals.md`
+- `~/repos/Notes/systems/framework/arch-x11/keybindings-session.md`
+- `~/repos/Notes/systems/framework/arch-x11/arch-install.md`
