@@ -8,7 +8,7 @@ local themes = require("telescope.themes")
 -- Codebases like quokka carry their dependencies as submodules under extern/.
 -- Submodules are tracked, so .gitignore does not hide them and they dominate
 -- every search: in quokka, 86% of files and 85% of grep hits live in extern/.
--- The default pickers skip these directories; the shifted variants below
+-- The default pickers skip these directories; the Ctrl variants below
 -- search them, for when a hunt genuinely leads down into a dependency.
 
 local vendored = { "extern", "build" }
@@ -71,15 +71,15 @@ vim.keymap.set("n", "<leader>sk", builtin.keymaps,    { desc = "[S]earch [K]eyma
 vim.keymap.set("n", "<leader>sr", builtin.resume,     { desc = "[S]earch [R]esume" })
 vim.keymap.set("n", "<leader>sd", builtin.diagnostics, { desc = "[S]earch [D]iagnostics" })
 
--- shifted variants: the same search, widened to include extern/ and build/
-vim.keymap.set("n", "<leader>sF", function()
+-- Ctrl variants: the same search, widened to include extern/ and build/
+vim.keymap.set("n", "<leader>s<C-f>", function()
   builtin.find_files({
     find_command = fd_command(true),
     prompt_title = "Find Files (incl. vendored)",
   })
 end, { desc = "[S]earch [F]iles (incl. vendored)" })
 
-vim.keymap.set("n", "<leader>sG", function()
+vim.keymap.set("n", "<leader>s<C-g>", function()
   builtin.live_grep({
     additional_args = function()
       return rg_globs(true)

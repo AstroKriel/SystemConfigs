@@ -7,7 +7,8 @@ require("trouble").setup({
 -- ----------------------------------------
 -- KEYBINDINGS
 -- ----------------------------------------
--- <leader>x holds the diagnostics/list surface. The workspace picker is the
+-- <leader>x holds the diagnostics/list surface; Ctrl widens a list from the
+-- current buffer to the workspace. The workspace picker is the
 -- one that answers "is the linter actually finding anything", since clangd
 -- only reports diagnostics for files it has opened and indexed.
 
@@ -15,8 +16,8 @@ local map = function(keys, cmd, desc)
   vim.keymap.set("n", keys, "<cmd>Trouble " .. cmd .. "<cr>", { desc = desc })
 end
 
-map("<leader>xx", "diagnostics toggle",                  "Diagnostics (workspace)")
-map("<leader>xX", "diagnostics toggle filter.buf=0",     "Diagnostics (current buffer)")
+map("<leader>xx", "diagnostics toggle filter.buf=0",     "Diagnostics (current buffer)")
+map("<leader>x<C-x>", "diagnostics toggle",              "Diagnostics (workspace)")
 map("<leader>xs", "symbols toggle win.position=right",   "Symbols outline")
 map("<leader>xl", "loclist toggle",                      "Location list")
 map("<leader>xq", "qflist toggle",                       "Quickfix list")
