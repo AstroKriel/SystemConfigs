@@ -7,4 +7,16 @@ if [[ -z "$TMUX" ]]; then
 fi
 export COLORTERM="truecolor"
 
+##
+## === PAGER
+##
+
+## git, man and others page through less: -F quits when the text fits on one screen, -R shows colours, and --mouse
+## scrolls with the wheel (hold Shift to select text); less older than 551 has no --mouse and would print an error
+if command -v less >/dev/null 2>&1; then
+    less_version="$(less --version 2>/dev/null | awk 'NR == 1 {print int($2)}')"
+    [[ "${less_version:-0}" -ge 551 ]] && export LESS="-FR --mouse"
+    unset less_version
+fi
+
 ## .
