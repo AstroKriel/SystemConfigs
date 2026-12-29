@@ -76,8 +76,8 @@ sudo locale-gen
 
 ## More Detail
 
-See the ArchSetup docs:
+See the setup manual in the private SystemNotes repo:
 
-- `~/Documents/ArchSetup/extras-peripherals.md`
-- `~/Documents/ArchSetup/keybindings-session.md`
-- `~/Documents/ArchSetup/arch-framework13-install.md`
+- `~/repos/system/SystemNotes/framework/arch-x11/extras-peripherals.md`
+- `~/repos/system/SystemNotes/framework/arch-x11/keybindings-session.md`
+- `~/repos/system/SystemNotes/framework/arch-x11/arch-install.md`
