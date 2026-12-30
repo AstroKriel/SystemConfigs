@@ -19,6 +19,7 @@ from huginn import manage_shell
 ##
 
 LINK_RECORD_PATH: str = "~/.local/state/system-configs/link-record.json"
+GENERATED_FILES_RECORD_PATH: str = "~/.local/state/system-configs/generated-files.json"
 
 ##
 ## === DATA TYPES
@@ -60,6 +61,12 @@ class MachinePaths:
         self,
     ) -> Path:
         return self.get_target_path(target=LINK_RECORD_PATH)
+
+    @property
+    def generated_files_record_path(
+        self,
+    ) -> Path:
+        return self.get_target_path(target=GENERATED_FILES_RECORD_PATH)
 
     def get_target_path(
         self,

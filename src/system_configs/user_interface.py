@@ -26,11 +26,11 @@ from system_configs.config_pipeline import config_inventory
 from system_configs.config_pipeline import config_problems
 from system_configs.config_pipeline import detect_system_state
 from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import generated_files
 from system_configs.config_pipeline import install_packages
 from system_configs.config_pipeline import link_record
 from system_configs.config_pipeline import load_system_profile
 from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import merge_jsonc_files
 from system_configs.config_pipeline import select_configs
 from system_configs.config_pipeline import setup_plan
 from system_configs.config_pipeline import setup_steps
@@ -49,21 +49,15 @@ PROFILE_FILENAME: str = "this-system.toml"
 
 
 @dataclass(frozen=True)
-class _OutdatedFile:
-    """A generated file whose content on disk is not what its source files give now."""
-
-    config_name: str
-    output_path: Path
-    new_text: str
-
-
-@dataclass(frozen=True)
 class _Differences:
     """
     How the files on this machine differ from a plan.
 
     Fields
     ---
+    - `compared_files`:
+        Every generated file, including those already up to date.
+
     - `compared_links`:
         Every planned link, including those already in place.
 
@@ -75,10 +69,29 @@ class _Differences:
         Targets outside the home folder, when the home folder is not the real one.
     """
 
-    outdated_files: tuple[_OutdatedFile, ...]
+    compared_files: tuple[generated_files.ComparedFile, ...]
     compared_links: tuple[compare_links.ComparedLink, ...]
     links_to_remove: tuple[link_record.RecordedLink, ...]
     targets_passed_over: tuple[str, ...]
+
+    @property
+    def outdated_files(
+        self,
+    ) -> tuple[generated_files.ComparedFile, ...]:
+        return self._get_files(file_state=generated_files.FileState.OUTDATED)
+
+    @property
+    def files_changed_outside(
+        self,
+    ) -> tuple[generated_files.ComparedFile, ...]:
+        return self._get_files(file_state=generated_files.FileState.CHANGED_OUTSIDE)
+
+    def _get_files(
+        self,
+        *,
+        file_state: generated_files.FileState,
+    ) -> tuple[generated_files.ComparedFile, ...]:
+        return tuple(_file for _file in self.compared_files if _file.file_state is file_state)
 
     @property
     def links_to_make(
@@ -150,25 +163,22 @@ def _find_differences(
     longer wanted.
     """
     problems: list[str] = []
-    outdated_files: list[_OutdatedFile] = []
+    compared_files: list[generated_files.ComparedFile] = []
+    written_texts = generated_files.load_written_texts(record_path=paths.generated_files_record_path)
     for action in plan.actions:
         if (action.generated_file is not None) and (action.config_name is not None):
+            output_path = paths.links_root / action.generated_file.output_path
             try:
-                new_text = merge_jsonc_files.merge_jsonc_files(
+                compared_file = generated_files.compare_file(
+                    config_name=action.config_name,
                     source_dir=paths.repo_dir / action.generated_file.source_path,
+                    output_path=output_path,
+                    written_text=written_texts.get(str(output_path)),
                 )
             except ValueError as error:
                 problems.append(str(error))
-                continue
-            output_path = paths.links_root / action.generated_file.output_path
-            file_is_outdated = (not output_path.is_file()) or (output_path.read_text(encoding="utf-8") != new_text)
-            if file_is_outdated:
-                outdated_file = _OutdatedFile(
-                    config_name=action.config_name,
-                    output_path=output_path,
-                    new_text=new_text,
-                )
-                outdated_files.append(outdated_file)
+            else:
+                compared_files.append(compared_file)
     all_compared_links = compare_links.compare_links(
         actions=plan.actions,
         paths=paths,
@@ -192,7 +202,7 @@ def _find_differences(
     if problems_were_found:
         raise config_problems.ConfigProblemsError(problems=tuple(problems))
     return _Differences(
-        outdated_files=tuple(outdated_files),
+        compared_files=tuple(compared_files),
         compared_links=compared_links,
         links_to_remove=_find_links_to_remove(
             plan=plan,
@@ -295,6 +305,21 @@ def _show_differences(
         manage_log.log_note(f"`{recorded_link.config_name}`: link is no longer wanted: {recorded_link.target_path}")
 
 
+def _show_files_changed_outside(
+    *,
+    differences: _Differences,
+) -> None:
+    for changed_file in differences.files_changed_outside:
+        manage_log.log_note(
+            f"`{changed_file.config_name}`: left alone, since another program changed it: {changed_file.output_path}",
+            items={str(_number): _text for _number, _text in enumerate(changed_file.differences, start=1)},
+        )
+        manage_log.log_note(
+            f"to keep these, add them to {changed_file.source_dir}; to drop them, delete the generated file; "
+            "then run `apply`",
+        )
+
+
 def _describe_state(
     *,
     compared_link: compare_links.ComparedLink,
@@ -318,6 +343,7 @@ def _show_what_is_left_out(
     paths: machine_paths.MachinePaths,
 ) -> None:
     """Say what the run will not touch, and why."""
+    _show_files_changed_outside(differences=differences)
     for config_name in plan.skipped_configs:
         manage_log.log_note(f"`{config_name}`: skipped, since its program is not installed")
     for target in differences.targets_passed_over:
@@ -389,8 +415,29 @@ def _write_generated_file(
     *,
     output_path: Path,
     text: str,
+    record_path: Path,
 ) -> None:
     output_path.write_text(text, encoding="utf-8")
+    generated_files.save_written_text(
+        output_path=output_path,
+        text=text,
+        record_path=record_path,
+    )
+
+
+def _record_files_up_to_date(
+    *,
+    differences: _Differences,
+    paths: machine_paths.MachinePaths,
+) -> None:
+    """Record the files that already match, such as those of the older setup scripts, so a later run knows them."""
+    for compared_file in differences.compared_files:
+        if compared_file.file_state is generated_files.FileState.UP_TO_DATE:
+            generated_files.save_written_text(
+                output_path=compared_file.output_path,
+                text=compared_file.output_path.read_text(encoding="utf-8"),
+                record_path=paths.generated_files_record_path,
+            )
 
 
 def _apply_differences(
@@ -405,8 +452,15 @@ def _apply_differences(
             fn_kwargs={
                 "output_path": outdated_file.output_path,
                 "text": outdated_file.new_text,
+                "record_path": paths.generated_files_record_path,
             },
             items={"file": outdated_file.output_path},
+        )
+    is_dry_run = manage_cli.get_built_in_params().dry_run
+    if not is_dry_run:
+        _record_files_up_to_date(
+            differences=differences,
+            paths=paths,
         )
     for recorded_link in differences.links_to_remove:
         change_links.remove_link(
@@ -606,6 +660,7 @@ def check() -> None:
             "links to make": len(differences.links_to_make),
             "links to remove": len(differences.links_to_remove),
             "files to generate": len(differences.outdated_files),
+            "files changed by another program": len(differences.files_changed_outside),
             "packages to install": len(install_actions),
             "setup steps to run": len(pending_steps),
         },
@@ -754,6 +809,7 @@ def link(
         inventory=inventory,
         paths=paths,
     )
+    _show_files_changed_outside(differences=differences)
     config_has_links = (len(differences.compared_links) + len(differences.links_to_remove)) > 0
     if not config_has_links:
         manage_log.log_outcome(
