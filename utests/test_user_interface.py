@@ -423,6 +423,65 @@ class TestUserInterface_Installs(unittest.TestCase):
         self.assertEqual(machine.get_sudo_calls(), [])
 
 
+class TestUserInterface_GeneratedFiles(unittest.TestCase):
+
+    def setUp(
+        self,
+    ) -> None:
+        self.machine: _TestMachine = _TestMachine(
+            test_case=self,
+            profile_name="macos",
+        )
+        self.settings_path: Path = self.machine.project_dir / "configs/editors/zed/settings.json"
+        self.source_path: Path = self.machine.project_dir / "configs/editors/zed/settings/terminal.jsonc"
+
+    def _change_settings(
+        self,
+    ) -> str:
+        """Change the generated file the way an editor saves a setting, and return what it holds then."""
+        settings = json.loads(self.settings_path.read_text())
+        settings["agent_servers"]["claude-acp"]["added_by_zed"] = True
+        text = json.dumps(settings)
+        self.settings_path.write_text(text)
+        return text
+
+    def test_settings_saved_by_the_program_are_never_lost(
+        self,
+    ) -> None:
+        self.machine.run_and_check("apply", "--links-only")
+        changed_text = self._change_settings()
+        self.source_path.write_text("{}")
+        for args in (("check", ), ("apply", "--links-only"), ("link", "zed")):
+            with self.subTest(args=args):
+                output = self.machine.run_and_check(*args)
+                self.assertIn("agent_servers.claude-acp.added_by_zed: only in the file, as true", output)
+                self.assertIn("terminal: only in the file", output)
+                self.assertEqual(self.settings_path.read_text(), changed_text)
+
+    def test_deleting_the_file_drops_what_the_program_saved(
+        self,
+    ) -> None:
+        self.machine.run_and_check("apply", "--links-only")
+        generated_text = self.settings_path.read_text()
+        self._change_settings()
+        self.settings_path.unlink()
+        self.machine.run_and_check("apply", "--links-only")
+        self.assertEqual(self.settings_path.read_text(), generated_text)
+
+    def test_new_source_settings_reach_a_file_of_the_older_scripts(
+        self,
+    ) -> None:
+        self.machine.run_and_check("apply", "--links-only")
+        settings = json.loads(self.settings_path.read_text())
+        shutil.rmtree(self.machine.home_dir / ".local/state")
+        self.settings_path.write_text(json.dumps(settings))
+        self.machine.run_and_check("apply", "--links-only")
+        self.source_path.write_text("{}")
+        output = self.machine.run_and_check("apply", "--links-only")
+        self.assertNotIn("another program changed it", output)
+        self.assertNotIn("terminal", json.loads(self.settings_path.read_text()))
+
+
 class TestUserInterface_NothingChanges(unittest.TestCase):
 
     def test_looking_and_dry_runs_change_nothing(

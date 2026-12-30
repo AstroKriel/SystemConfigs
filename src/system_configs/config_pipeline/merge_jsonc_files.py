@@ -57,20 +57,28 @@ def merge_jsonc_files(
         raise ValueError(f"files must all hold objects or all hold arrays; got a mix in {source_dir}.")
 
 
-def _load_jsonc_file(
+def parse_jsonc(
     *,
-    file_path: Path,
-) -> dict[str, object] | list[object]:
+    jsonc_text: str,
+) -> object:
+    """Return the content of JSON that may have comments and trailing commas."""
     json_text = _COMMENT_PATTERN.sub(
         _keep_string,
-        file_path.read_text(encoding="utf-8"),
+        jsonc_text,
     )
     json_text = _TRAILING_COMMA_PATTERN.sub(
         _keep_string,
         json_text,
     )
+    return cast(object, json.loads(json_text))
+
+
+def _load_jsonc_file(
+    *,
+    file_path: Path,
+) -> dict[str, object] | list[object]:
     try:
-        content = cast(object, json.loads(json_text))
+        content = parse_jsonc(jsonc_text=file_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise ValueError(f"file is not valid JSON: {file_path}: {error}.") from error
     if isinstance(content, dict):
