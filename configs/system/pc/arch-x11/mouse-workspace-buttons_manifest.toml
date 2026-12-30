@@ -1,0 +1,14 @@
+name = "Mouse buttons that switch workspace"
+dependencies = ["xdotool"]
+
+[detect]
+command = "xbindkeys"
+
+[[install]]
+when = { package_manager = "pacman" }
+package = "xbindkeys"
+
+[[link]]
+source = "mouse-workspace-buttons.xbindkeysrc"
+target = "~/.xbindkeysrc"
+mode   = "link"

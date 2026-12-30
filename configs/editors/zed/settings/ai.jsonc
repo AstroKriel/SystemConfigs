@@ -15,7 +15,11 @@
       "type": "registry"
     },
     "claude-acp": {
-      "type": "registry"
+      "type": "registry",
+      "default_config_options": {
+        "ultracode": false,
+        "mode": "auto"
+      }
     }
   },
   "agent_ui_font_size": 14,

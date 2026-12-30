@@ -1,0 +1,10 @@
+name = "Disabled navigation keys on macOS"
+
+[[install]]
+when = { platform_tag = "macos" }
+kind = "config-only"
+
+[[link]]
+source = "disable-navigation-keys.dict"
+target = "~/Library/KeyBindings/DefaultKeyBinding.dict"
+mode   = "link"

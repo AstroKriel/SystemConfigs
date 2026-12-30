@@ -1,0 +1,13 @@
+{
+  "~/.bash_options": "configs/shell/bash/bash_options",
+  "~/.bash_profile": "configs/shell/bash/bash_profile",
+  "~/.bash_prompt": "configs/shell/bash/bash_prompt",
+  "~/.bashrc": "configs/shell/bash/bashrc",
+  "~/.config/tmux": "configs/tools/tmux",
+  "~/.inputrc": "configs/shell/bash/inputrc",
+  "~/.shell_aliases": "configs/shell/common/shell_aliases",
+  "~/.shell_functions": "configs/shell/common/shell_functions",
+  "~/.shell_hpc": "configs/system/hpc/pbs.sh",
+  "~/.shell_options": "configs/shell/common/shell_options",
+  "~/.shell_paths": "configs/shell/common/shell_paths"
+}

@@ -1,0 +1,55 @@
+name = "Conky"
+dependencies = ["noto-fonts"]
+
+[detect]
+command = "conky"
+
+[[install]]
+when = { package_manager = "pacman" }
+package = "conky"
+
+[[link]]
+source = "conky.conf"
+target = "~/.config/conky/conky.conf"
+mode   = "link"
+
+# started at login by the autostart entry, so the service itself is not enabled.
+[[link]]
+source = "conky.desktop"
+target = "~/.config/autostart/conky.desktop"
+mode   = "link"
+
+[[link]]
+source = "conky.service"
+target = "~/.config/systemd/user/conky.service"
+mode   = "link"
+
+[[link]]
+source = "conky-battery"
+target = "~/.local/bin/conky-battery"
+mode   = "link"
+
+[[link]]
+source = "conky-cpu-temp"
+target = "~/.local/bin/conky-cpu-temp"
+mode   = "link"
+
+[[link]]
+source = "conky-eth"
+target = "~/.local/bin/conky-eth"
+mode   = "link"
+
+[[link]]
+source = "conky-gpu"
+target = "~/.local/bin/conky-gpu"
+mode   = "link"
+
+[[link]]
+source = "conky-gpu-temp"
+target = "~/.local/bin/conky-gpu-temp"
+mode   = "link"
+
+[[link]]
+source = "conky-wifi"
+target = "~/.local/bin/conky-wifi"
+mode   = "link"

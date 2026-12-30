@@ -1,0 +1,24 @@
+name = "Settings shared by both shells"
+
+[[install]]
+kind = "config-only"
+
+[[link]]
+source = "shell_aliases"
+target = "~/.shell_aliases"
+mode   = "link"
+
+[[link]]
+source = "shell_functions"
+target = "~/.shell_functions"
+mode   = "link"
+
+[[link]]
+source = "shell_options"
+target = "~/.shell_options"
+mode   = "link"
+
+[[link]]
+source = "shell_paths"
+target = "~/.shell_paths"
+mode   = "link"

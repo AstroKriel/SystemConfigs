@@ -1,0 +1,16 @@
+name = "Neovim"
+
+[detect]
+command = "nvim"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "neovim"
+[[install]]
+when = { package_manager = "pacman" }
+package = "neovim"
+
+[[link]]
+source = "."
+target = "~/.config/nvim"
+mode   = "link"

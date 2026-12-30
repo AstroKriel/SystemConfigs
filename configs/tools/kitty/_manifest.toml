@@ -1,0 +1,18 @@
+name = "Kitty terminal"
+
+[detect]
+command   = "kitty"
+macos_app = "kitty.app"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "kitty"
+[[install]]
+when = { package_manager = "pacman" }
+package = "kitty"
+
+# The whole config folder links to ~/.config/kitty.
+[[link]]
+source = "."
+target = "~/.config/kitty"
+mode   = "link"

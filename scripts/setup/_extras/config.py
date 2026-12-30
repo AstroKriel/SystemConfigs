@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from local_helpers import project_dirs
+from system_configs import project_dirs
 
 SYSTEM_DIR = project_dirs.SOURCES.system
 WORKAROUNDS_DIR = project_dirs.SOURCES.workarounds

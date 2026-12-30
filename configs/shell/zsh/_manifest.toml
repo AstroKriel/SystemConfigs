@@ -1,0 +1,36 @@
+name = "Zsh"
+alternatives = "shell"
+dependencies = ["shell-common"]
+
+[detect]
+command = "zsh"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "zsh"
+[[install]]
+when = { package_manager = "pacman" }
+package = "zsh"
+[[install]]
+when = { package_manager = "apt" }
+package = "zsh"
+
+[[link]]
+source = "zshrc"
+target = "~/.zshrc"
+mode   = "link"
+
+[[link]]
+source = "zsh_options"
+target = "~/.zsh_options"
+mode   = "link"
+
+[[link]]
+source = "zsh_prompt"
+target = "~/.zsh_prompt"
+mode   = "link"
+
+# left out when the profile sets `set_login_shell = false`.
+[[setup_step]]
+kind = "set-login-shell"
+arguments = { shell = "zsh" }

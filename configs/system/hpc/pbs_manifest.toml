@@ -1,0 +1,10 @@
+name = "PBS scheduler aliases"
+
+[[install]]
+when = { platform_tag = "pbs" }
+kind = "config-only"
+
+[[link]]
+source = "pbs.sh"
+target = "~/.shell_hpc"
+mode   = "link"

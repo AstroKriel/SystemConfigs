@@ -1,0 +1,46 @@
+name = "Bash"
+alternatives = "shell"
+dependencies = ["shell-common"]
+
+[detect]
+command = "bash"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "bash"
+[[install]]
+when = { package_manager = "pacman" }
+package = "bash"
+[[install]]
+when = { package_manager = "apt" }
+package = "bash"
+
+[[link]]
+source = "bash_profile"
+target = "~/.bash_profile"
+mode   = "link"
+
+[[link]]
+source = "bashrc"
+target = "~/.bashrc"
+mode   = "link"
+
+[[link]]
+source = "bash_options"
+target = "~/.bash_options"
+mode   = "link"
+
+[[link]]
+source = "bash_prompt"
+target = "~/.bash_prompt"
+mode   = "link"
+
+[[link]]
+source = "inputrc"
+target = "~/.inputrc"
+mode   = "link"
+
+# left out when the profile sets `set_login_shell = false`.
+[[setup_step]]
+kind = "set-login-shell"
+arguments = { shell = "bash" }

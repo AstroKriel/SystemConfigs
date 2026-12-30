@@ -1,0 +1,15 @@
+name = "WirePlumber without UCM"
+
+[fix]
+problem     = "The internal microphone does not work while WirePlumber uses the ALSA UCM profiles."
+delete_when = "The microphone works without it, after an update of PipeWire, WirePlumber or alsa-ucm-conf."
+
+[[install]]
+when = { platform_tag = "x11" }
+kind = "config-only"
+
+[[link]]
+source = "no-ucm.conf"
+target = "/etc/wireplumber/wireplumber.conf.d/no-ucm.conf"
+mode   = "link"
+requires_sudo = true

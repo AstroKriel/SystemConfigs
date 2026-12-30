@@ -10,7 +10,7 @@ import tomllib
 from typing import cast
 
 ## local
-from local_helpers import project_dirs
+from system_configs import project_dirs
 
 ##
 ## === PROFILE CONFIG

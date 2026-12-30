@@ -1,0 +1,36 @@
+name = "arch_helpers"
+
+[[install]]
+when = { platform_tag = "arch" }
+kind = "config-only"
+
+[[link]]
+source = "config.toml"
+target = "~/.config/arch_helpers/config.toml"
+mode   = "link"
+
+[[link]]
+source = "extras/dock.toml"
+target = "~/.config/arch_helpers/extras/dock.toml"
+mode   = "link"
+
+[[link]]
+source = "extras/mt7925.toml"
+target = "~/.config/arch_helpers/extras/mt7925.toml"
+mode   = "link"
+
+[[link]]
+source = "extras/pipewire-no-ucm.toml"
+target = "~/.config/arch_helpers/extras/pipewire-no-ucm.toml"
+mode   = "link"
+
+[[link]]
+source = "extras/proton-vpn.toml"
+target = "~/.config/arch_helpers/extras/proton-vpn.toml"
+mode   = "link"
+
+[[link]]
+when = { platform_tag = "x11" }
+source = "extras/x11-amdgpu.toml"
+target = "~/.config/arch_helpers/extras/x11-amdgpu.toml"
+mode   = "link"
