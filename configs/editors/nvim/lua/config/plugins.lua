@@ -25,11 +25,11 @@ return {
   -- File navigation & project tools
   -- ----------------------------------------
 
-  { -- File explorer tree (we've set it to open on the RIGHT side)
+  { -- File explorer tree
     "nvim-tree/nvim-tree.lua",
     dependencies = { "nvim-tree/nvim-web-devicons" },
     config = function()
-      require("plugins.nvim-tree") -- note: tree opens on the right
+      require("plugins.nvim-tree")
     end,
   },
 
@@ -142,9 +142,30 @@ return {
     "nvim-mini/mini.sessions",
     version = "*",
     config = function()
+      -- a session stores the file tree as an empty panel, so the tree is closed while a session is
+      -- written or read, and opened again afterwards if it was open
+      local tree_was_open = false
+      local function close_tree()
+        local tree = require("nvim-tree.api").tree
+        tree_was_open = tree.is_visible()
+        if tree_was_open and #vim.api.nvim_tabpage_list_wins(0) > 1 then
+          tree.close()
+        end
+      end
+      local function reopen_tree()
+        if tree_was_open then
+          require("nvim-tree.api").tree.toggle({ focus = false })
+        end
+      end
       require("mini.sessions").setup({
         directory = "", -- local (per-directory) sessions only, no global session store
-        autoread = true, -- restore Session.vim automatically when nvim opens with no file arguments
+        -- restore Session.vim automatically when nvim opens with no file arguments; asking for it where
+        -- there is none would show an error
+        autoread = vim.fn.filereadable("Session.vim") == 1,
+        hooks = {
+          pre = { read = close_tree, write = close_tree },
+          post = { read = reopen_tree, write = reopen_tree },
+        },
       })
       -- mini.sessions never auto-creates a session; this bootstraps the first local one per directory.
       -- Passing the configured local filename (rather than nil) is required here: nil means "currently
