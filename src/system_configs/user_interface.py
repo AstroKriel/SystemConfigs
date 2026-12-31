@@ -877,7 +877,7 @@ def unlink(
 ## === TOOL
 ##
 
-_CONFIG_NAME_ARGUMENT = cmd_args.PositionalArgument(
+_CONFIG_NAME_ARG = cmd_args.PositionalArgument(
     param_name="config_name",
     description=f"the name of a config, as `{TOOL_NAME} list-configs` shows it",
     input_value_type=cmd_args.InputValueTypes.TEXT,
@@ -921,13 +921,13 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
                     name="link",
                     description="link one config, to try it out",
                     fn=link,
-                    args=[_CONFIG_NAME_ARGUMENT],
+                    args=[_CONFIG_NAME_ARG],
                 ),
                 manage_cli.Command(
                     name="unlink",
                     description="remove the links of one config, and put back what was there before",
                     fn=unlink,
-                    args=[_CONFIG_NAME_ARGUMENT],
+                    args=[_CONFIG_NAME_ARG],
                 ),
             ],
         ),
