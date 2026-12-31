@@ -6,13 +6,23 @@
 
 ## stdlib
 import argparse
+
 from pathlib import Path
 from typing import cast
+
 ## local
+from scripts.setup._extras import (
+    arch_x11,
+    hpc,
+    macos,
+    pc,
+)
 from scripts.setup._extras.config import ExtraConfig
-from scripts.setup._extras import arch_x11, hpc, macos, pc
-from system_configs import load_profiles
-from system_configs import log_messages, apply_shell_actions
+from system_configs import (
+    apply_shell_actions,
+    load_profiles,
+    log_messages,
+)
 
 ##
 ## === EXTRA REGISTRY
@@ -154,9 +164,7 @@ def run(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Symlink optional extra config files.",
-    )
+    parser = argparse.ArgumentParser(description="Symlink optional extra config files.")
     parser.add_argument(
         "--dry-run",
         action="store_true",

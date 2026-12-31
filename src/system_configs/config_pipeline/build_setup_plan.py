@@ -8,16 +8,18 @@
 from dataclasses import dataclass
 
 ## local
-from system_configs.config_pipeline import choose_install_option
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import order_configs
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    choose_install_option,
+    config_inventory,
+    config_manifest,
+    config_problems,
+    detect_system_state,
+    order_configs,
+    package_managers,
+    setup_plan,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === CONSTANTS
@@ -150,7 +152,7 @@ def _find_platform_problems(
     wrong_tags_were_found = len(wrong_tags) > 0
     if wrong_tags_were_found:
         joined_tags = ", ".join(f"`{_tag}`" for _tag in wrong_tags)
-        return (f"the profile is for {joined_tags}, which this machine is not.",)
+        return (f"the profile is for {joined_tags}, which this machine is not.", )
     else:
         return ()
 

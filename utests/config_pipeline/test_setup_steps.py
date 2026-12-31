@@ -13,9 +13,11 @@ from types import SimpleNamespace
 from unittest import mock
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import setup_steps
+from system_configs.config_pipeline import (
+    config_manifest,
+    machine_paths,
+    setup_steps,
+)
 from utests.config_pipeline import make_configs
 
 ##

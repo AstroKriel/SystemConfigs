@@ -10,16 +10,18 @@ import unittest
 ## local
 from scripts.setup import save_reference_links
 from system_configs import project_dirs
-from system_configs.config_pipeline import build_setup_plan
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import discover_configs
-from system_configs.config_pipeline import find_unowned_files
-from system_configs.config_pipeline import load_system_profile
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import serialize_configs
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    build_setup_plan,
+    detect_system_state,
+    discover_configs,
+    find_unowned_files,
+    load_system_profile,
+    package_managers,
+    select_configs,
+    serialize_configs,
+    setup_plan,
+    system_state,
+)
 
 ##
 ## === HELPERS
@@ -65,7 +67,9 @@ def _get_links(
 ) -> dict[str, str]:
     """Return the source of each planned link, by target."""
     return {
-        _action.link.target_path: _action.link.source_path for _action in plan.actions if _action.link is not None
+        _action.link.target_path: _action.link.source_path
+        for _action in plan.actions
+        if _action.link is not None
     }
 
 

@@ -11,9 +11,11 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import load_config_manifest
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_manifest,
+    load_config_manifest,
+)
 
 ##
 ## === MAKE TEST CONFIGS

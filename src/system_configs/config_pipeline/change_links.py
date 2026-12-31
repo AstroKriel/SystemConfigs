@@ -11,13 +11,14 @@ import os
 from pathlib import Path
 
 ## third-party
-from huginn import manage_cli
-from huginn import manage_log
-from huginn import manage_shell
+from huginn import (
+    manage_cli,
+    manage_log,
+    manage_shell,
+)
 
 ## local
-from system_configs.config_pipeline import compare_links
-from system_configs.config_pipeline import link_record
+from system_configs.config_pipeline import compare_links, link_record
 
 ##
 ## === MAKE
@@ -83,7 +84,11 @@ def make_link(
     else:
         link_cmd_parts = ["ln", "-s"]
     _run_file_cmd(
-        cmd_parts=[*link_cmd_parts, str(compared_link.source_path), str(target_path)],
+        cmd_parts=[
+            *link_cmd_parts,
+            str(compared_link.source_path),
+            str(target_path),
+        ],
         requires_sudo=compared_link.requires_sudo,
     )
 
@@ -143,7 +148,11 @@ def remove_link(
         )
     if backup_exists and target_is_free:
         _run_file_cmd(
-            cmd_parts=["mv", str(recorded_link.backup_path), str(target_path)],
+            cmd_parts=[
+                "mv",
+                str(recorded_link.backup_path),
+                str(target_path),
+            ],
             requires_sudo=recorded_link.requires_sudo,
         )
     elif not target_is_free:

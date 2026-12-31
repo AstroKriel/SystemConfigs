@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
 from pathlib import Path
 
 ## local
@@ -82,7 +83,8 @@ def collect_links(
             _shorten_target(
                 target_path=target_path,
                 home_dir=home_dir,
-            ): str(source_path.relative_to(project_copy_dir))
+            ):
+            str(source_path.relative_to(project_copy_dir))
             for target_path, source_path in sorted(links.items())
         }
 

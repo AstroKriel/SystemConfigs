@@ -21,8 +21,8 @@ PlatformTag: TypeAlias = str
 ## what to look for on each platform; only the ones found on the machine are used.
 CANDIDATES_BY_PLATFORM_TAG: dict[PlatformTag, tuple[PackageManager, ...]] = {
     "arch": ("pacman", "aur"),
-    "ubuntu": ("apt",),
-    "macos": ("brew",),
+    "ubuntu": ("apt", ),
+    "macos": ("brew", ),
 }
 
 ## `aur` is a repository rather than a program; `paru` is the program that installs from it.

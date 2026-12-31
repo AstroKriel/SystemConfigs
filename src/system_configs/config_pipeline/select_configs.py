@@ -5,9 +5,11 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_problems,
+    system_profile,
+)
 
 ##
 ## === SELECT
@@ -142,9 +144,8 @@ def _get_unchosen_alternatives(
     chosen_alternatives = {inventory[_name].manifest.alternatives for _name in listed_names}
     chosen_alternatives.discard(None)
     return tuple(
-        _config.config_name
-        for _config in inventory.configs
-        if (_config.manifest.alternatives in chosen_alternatives) and (_config.config_name not in listed_names)
+        _config.config_name for _config in inventory.configs if
+        (_config.manifest.alternatives in chosen_alternatives) and (_config.config_name not in listed_names)
     )
 
 

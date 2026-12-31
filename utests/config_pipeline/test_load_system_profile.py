@@ -55,9 +55,9 @@ exclude_package_managers = ["dnf"]
         self.assertEqual(profile.platform_tags, ("linux", "arch"))
         self.assertFalse(profile.set_login_shell)
         self.assertEqual(profile.tools, ("tmux", "ghostty"))
-        self.assertEqual(profile.package_managers, ("brew",))
-        self.assertEqual(profile.prefer_package_managers, ("cargo",))
-        self.assertEqual(profile.exclude_package_managers, ("dnf",))
+        self.assertEqual(profile.package_managers, ("brew", ))
+        self.assertEqual(profile.prefer_package_managers, ("cargo", ))
+        self.assertEqual(profile.exclude_package_managers, ("dnf", ))
 
     def test_missing_fields_default_empty(
         self,

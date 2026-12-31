@@ -15,9 +15,11 @@ from pathlib import Path
 from huginn import manage_shell
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    config_inventory,
+    package_managers,
+    system_state,
+)
 
 ##
 ## === CONSTANTS
@@ -81,7 +83,7 @@ def _get_platform_tags(
 ) -> tuple[str, ...]:
     """Return the operating system, and any known distribution that this one is or is based on."""
     if system_name == "Darwin":
-        return ("macos",)
+        return ("macos", )
     elif system_name != "Linux":
         return ()
     if os_release is None:

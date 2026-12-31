@@ -8,10 +8,12 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_problems,
+    select_configs,
+    system_profile,
+)
 from utests.config_pipeline import make_configs
 
 ##
@@ -79,15 +81,18 @@ class TestSelectConfigs_Membership(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"tmux": TMUX_MANIFEST, "zathura": ZATHURA_MANIFEST},
+            manifest_texts={
+                "tmux": TMUX_MANIFEST,
+                "zathura": ZATHURA_MANIFEST,
+            },
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(tools=("tmux",)),
+            profile=system_profile.SystemProfile(tools=("tmux", )),
         )
         self.assertEqual(
             selected_configs.config_names,
-            ("tmux",),
+            ("tmux", ),
         )
 
     def test_dependencies_add_configs_but_not_packages(
@@ -95,11 +100,14 @@ class TestSelectConfigs_Membership(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
+            manifest_texts={
+                "conky": CONKY_MANIFEST,
+                "zathura": ZATHURA_MANIFEST,
+            },
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(extras=("conky",)),
+            profile=system_profile.SystemProfile(extras=("conky", )),
         )
         self.assertEqual(
             selected_configs.config_names,
@@ -111,11 +119,14 @@ class TestSelectConfigs_Membership(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
+            manifest_texts={
+                "conky": CONKY_MANIFEST,
+                "zathura": ZATHURA_MANIFEST,
+            },
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(extras=("conky",)),
+            profile=system_profile.SystemProfile(extras=("conky", )),
         )
         self.assertEqual(
             selected_configs["conky"].manifest.dependencies,
@@ -127,7 +138,10 @@ class TestSelectConfigs_Membership(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
+            manifest_texts={
+                "shell-bash": BASH_MANIFEST,
+                "shell-zsh": ZSH_MANIFEST,
+            },
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
@@ -135,7 +149,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
         )
         self.assertEqual(
             selected_configs.config_names,
-            ("shell-zsh",),
+            ("shell-zsh", ),
         )
 
 
@@ -146,7 +160,10 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
+            manifest_texts={
+                "shell-bash": BASH_MANIFEST,
+                "shell-zsh": ZSH_MANIFEST,
+            },
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
@@ -154,7 +171,7 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
         )
         self.assertEqual(
             selected_configs.configs_to_unlink,
-            ("shell-bash",),
+            ("shell-bash", ),
         )
         self.assertNotIn(
             "shell-bash",
@@ -170,7 +187,7 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
         )
         selected_configs = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(tools=("tmux",)),
+            profile=system_profile.SystemProfile(tools=("tmux", )),
         )
         self.assertEqual(
             selected_configs.configs_to_unlink,
@@ -185,9 +202,12 @@ class TestSelectConfigs_Repeatable(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
+            manifest_texts={
+                "conky": CONKY_MANIFEST,
+                "zathura": ZATHURA_MANIFEST,
+            },
         )
-        profile = system_profile.SystemProfile(extras=("conky",))
+        profile = system_profile.SystemProfile(extras=("conky", ))
         first_selection = select_configs.select_configs(
             inventory=inventory,
             profile=profile,
@@ -206,11 +226,14 @@ class TestSelectConfigs_Repeatable(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"conky": CONKY_MANIFEST, "zathura": ZATHURA_MANIFEST},
+            manifest_texts={
+                "conky": CONKY_MANIFEST,
+                "zathura": ZATHURA_MANIFEST,
+            },
         )
         first_selection = select_configs.select_configs(
             inventory=inventory,
-            profile=system_profile.SystemProfile(extras=("conky",)),
+            profile=system_profile.SystemProfile(extras=("conky", )),
         )
         selected_inventory = config_inventory.ConfigInventory(configs=first_selection.configs)
         second_selection = select_configs.select_configs(
@@ -230,15 +253,21 @@ class TestSelectConfigs_TodaysProfiles(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"system/hpc": PBS_MANIFEST, "workarounds/fix": PBS_MANIFEST},
+            manifest_texts={
+                "system/hpc": PBS_MANIFEST,
+                "workarounds/fix": PBS_MANIFEST,
+            },
         )
-        for extra, config_name in (("hpc/pbs.sh", "system/hpc"), ("workarounds/fix/pbs.sh", "workarounds/fix")):
+        for extra, config_name in (
+            ("hpc/pbs.sh", "system/hpc"),
+            ("workarounds/fix/pbs.sh", "workarounds/fix"),
+        ):
             with self.subTest(extra=extra):
                 selected_configs = select_configs.select_configs(
                     inventory=inventory,
-                    profile=system_profile.SystemProfile(extras=(extra,)),
+                    profile=system_profile.SystemProfile(extras=(extra, )),
                 )
-                self.assertEqual(selected_configs.config_names, (config_name,))
+                self.assertEqual(selected_configs.config_names, (config_name, ))
 
 
 class TestSelectConfigs_Problems(unittest.TestCase):
@@ -250,16 +279,14 @@ class TestSelectConfigs_Problems(unittest.TestCase):
             test_case=self,
             manifest_texts={"tmux": TMUX_MANIFEST},
         )
-        with self.assertRaises(
-            config_problems.ConfigProblemsError,
-        ) as caught:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             select_configs.select_configs(
                 inventory=inventory,
-                profile=system_profile.SystemProfile(tools=("nope",)),
+                profile=system_profile.SystemProfile(tools=("nope", )),
             )
         self.assertEqual(
             caught.exception.problems,
-            ("configs in the profile were not found: `nope`.",),
+            ("configs in the profile were not found: `nope`.", ),
         )
 
     def test_two_alternatives_are_a_problem(
@@ -267,18 +294,19 @@ class TestSelectConfigs_Problems(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
+            manifest_texts={
+                "shell-bash": BASH_MANIFEST,
+                "shell-zsh": ZSH_MANIFEST,
+            },
         )
-        with self.assertRaises(
-            config_problems.ConfigProblemsError,
-        ) as caught:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             select_configs.select_configs(
                 inventory=inventory,
                 profile=system_profile.SystemProfile(tools=("shell-bash", "shell-zsh")),
             )
         self.assertEqual(
             caught.exception.problems,
-            ("only one of the `shell` alternatives can be used; got `shell-bash`, `shell-zsh`.",),
+            ("only one of the `shell` alternatives can be used; got `shell-bash`, `shell-zsh`.", ),
         )
 
 

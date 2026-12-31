@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 from pathlib import Path
-
 from system_configs import project_dirs
 
 SYSTEM_DIR = project_dirs.SOURCES.system

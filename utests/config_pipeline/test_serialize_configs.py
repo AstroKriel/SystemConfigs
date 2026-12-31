@@ -8,8 +8,7 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import serialize_configs
+from system_configs.config_pipeline import config_inventory, serialize_configs
 from utests.config_pipeline import make_configs
 
 ##
@@ -82,7 +81,10 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={
+                "tmux": TMUX,
+                "conky": CONKY,
+            },
         )
         restored = serialize_configs.load_inventory(
             text=serialize_configs.dump_inventory(inventory=inventory),
@@ -97,7 +99,10 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={
+                "tmux": TMUX,
+                "conky": CONKY,
+            },
         )
         selected_configs = config_inventory.SelectedConfigs(configs=inventory.configs)
         restored = serialize_configs.load_selected_configs(
@@ -117,7 +122,7 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
         )
         selected_configs = config_inventory.SelectedConfigs(
             configs=inventory.configs,
-            configs_to_unlink=("shell-bash",),
+            configs_to_unlink=("shell-bash", ),
         )
         restored = serialize_configs.load_selected_configs(
             text=serialize_configs.dump_selected_configs(selected_configs=selected_configs),
@@ -159,7 +164,10 @@ class TestSerializeConfigs_Format(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={
+                "tmux": TMUX,
+                "conky": CONKY,
+            },
         )
         self.assertEqual(
             serialize_configs.dump_inventory(inventory=inventory),
@@ -171,7 +179,10 @@ class TestSerializeConfigs_Format(unittest.TestCase):
     ) -> None:
         inventory = make_configs.make_inventory(
             test_case=self,
-            manifest_texts={"tmux": TMUX, "conky": CONKY},
+            manifest_texts={
+                "tmux": TMUX,
+                "conky": CONKY,
+            },
         )
         text = serialize_configs.dump_inventory(inventory=inventory)
         self.assertLess(

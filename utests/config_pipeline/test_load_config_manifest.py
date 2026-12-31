@@ -10,8 +10,7 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import load_config_manifest
+from system_configs.config_pipeline import config_manifest, load_config_manifest
 from utests.config_pipeline import make_configs
 
 ##
@@ -56,9 +55,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             FileNotFoundError,
             "file not found",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_smallest_manifest_loads(
         self,
@@ -67,9 +64,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             test_case=self,
             manifest_text=TMUX_MANIFEST,
         )
-        manifest = load_config_manifest.load_config_manifest(
-            manifest_path=manifest_path,
-        )
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         self.assertEqual(
             manifest.name,
             "Tmux",
@@ -90,9 +85,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             ValueError,
             "`name` must not be empty",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_no_install_raises(
         self,
@@ -105,9 +98,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             ValueError,
             r"at least one `\[\[install\]\]`",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
 class TestLoadConfigManifest_Install(unittest.TestCase):
@@ -123,9 +114,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             ValueError,
             "must set `package`",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_config_only_forbids_package(
         self,
@@ -138,9 +127,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             ValueError,
             "must not set `package`",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_config_only_without_package_parses(
         self,
@@ -149,9 +136,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\n[[install]]\nkind = "config-only"\n',
         )
-        manifest = load_config_manifest.load_config_manifest(
-            manifest_path=manifest_path,
-        )
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         self.assertEqual(
             manifest.install_options[0].kind,
             config_manifest.InstallKind.CONFIG_ONLY,
@@ -168,9 +153,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             ValueError,
             "`install.kind` must be one of",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
 class TestLoadConfigManifest_When(unittest.TestCase):
@@ -180,26 +163,24 @@ class TestLoadConfigManifest_When(unittest.TestCase):
     ) -> None:
         manifest_path = _write_manifest(
             test_case=self,
-            manifest_text='name = "X"\n[[install]]\nwhen = { platform_tag = "macos", arch = "arm64" }\npackage = "x"\n',
+            manifest_text=
+            'name = "X"\n[[install]]\nwhen = { platform_tag = "macos", arch = "arm64" }\npackage = "x"\n',
         )
         with self.assertRaisesRegex(
             ValueError,
             "`when` keys must be from",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_allowed_when_keys_parse(
         self,
     ) -> None:
         manifest_path = _write_manifest(
             test_case=self,
-            manifest_text='name = "X"\n[[install]]\nwhen = { platform_tag = "macos", package_manager = "brew" }\npackage = "x"\n',
+            manifest_text=
+            'name = "X"\n[[install]]\nwhen = { platform_tag = "macos", package_manager = "brew" }\npackage = "x"\n',
         )
-        manifest = load_config_manifest.load_config_manifest(
-            manifest_path=manifest_path,
-        )
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         self.assertEqual(
             manifest.install_options[0].when,
             config_manifest.When(
@@ -222,35 +203,31 @@ class TestLoadConfigManifest_Link(unittest.TestCase):
             ValueError,
             "`link.target` is required",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_bad_link_mode_raises(
         self,
     ) -> None:
         manifest_path = _write_manifest(
             test_case=self,
-            manifest_text='name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\ntarget = "~/.f"\nmode = "hardlink"\n',
+            manifest_text=
+            'name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\ntarget = "~/.f"\nmode = "hardlink"\n',
         )
         with self.assertRaisesRegex(
             ValueError,
             "`link.mode` must be one of",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_valid_link_parses(
         self,
     ) -> None:
         manifest_path = _write_manifest(
             test_case=self,
-            manifest_text='name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\ntarget = "~/.f"\nmode = "link"\n',
+            manifest_text=
+            'name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\ntarget = "~/.f"\nmode = "link"\n',
         )
-        manifest = load_config_manifest.load_config_manifest(
-            manifest_path=manifest_path,
-        )
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         self.assertEqual(
             manifest.links[0],
             config_manifest.ConfigLink(
@@ -268,11 +245,10 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
     ) -> None:
         manifest_path = _write_manifest(
             test_case=self,
-            manifest_text='name = "Conky"\ndependencies = ["lua", "zathura"]\n[[install]]\npackage = "conky"\n',
+            manifest_text=
+            'name = "Conky"\ndependencies = ["lua", "zathura"]\n[[install]]\npackage = "conky"\n',
         )
-        manifest = load_config_manifest.load_config_manifest(
-            manifest_path=manifest_path,
-        )
+        manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
         self.assertEqual(
             manifest.dependencies,
             ("lua", "zathura"),
@@ -289,9 +265,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             ValueError,
             "`dependencies` must contain only strings",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_alternatives_must_be_string(
         self,
@@ -304,9 +278,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             ValueError,
             "`alternatives` must be a string",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_invalid_toml_raises(
         self,
@@ -319,9 +291,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             ValueError,
             "not valid TOML",
         ):
-            load_config_manifest.load_config_manifest(
-                manifest_path=manifest_path,
-            )
+            load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
 class TestLoadConfigManifest_Links(unittest.TestCase):

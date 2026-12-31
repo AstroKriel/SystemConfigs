@@ -5,8 +5,7 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import config_inventory, config_problems
 
 ##
 ## === ORDER
@@ -30,7 +29,9 @@ def order_configs(
         nothing_is_ready = len(ready_names) == 0
         if nothing_is_ready:
             joined_names = ", ".join(f"`{_name}`" for _name in sorted(remaining))
-            raise config_problems.ConfigProblemsError(problems=(f"configs depend on each other in a loop: {joined_names}.",))
+            raise config_problems.ConfigProblemsError(
+                problems=(f"configs depend on each other in a loop: {joined_names}.", ),
+            )
         for config_name in ready_names:
             del remaining[config_name]
         for unmet_dependencies in remaining.values():

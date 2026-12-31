@@ -5,13 +5,14 @@
 ##
 
 ## third-party
-from huginn import manage_log
-from huginn import manage_shell
+from huginn import manage_log, manage_shell
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import (
+    config_inventory,
+    package_managers,
+    setup_plan,
+)
 
 ##
 ## === COMMANDS
@@ -40,9 +41,14 @@ def get_prepare_cmds(
     install_actions: tuple[setup_plan.PlannedAction, ...],
 ) -> list[list[str]]:
     """Return the commands to run once before any install, such as `apt-get update`."""
-    names_in_use = {_action.install.package_manager for _action in install_actions if _action.install is not None}
+    names_in_use = {
+        _action.install.package_manager
+        for _action in install_actions
+        if _action.install is not None
+    }
     return [
-        list(_cmd) for _package_manager, _cmd in package_managers.PREPARE_CMD_BY_PACKAGE_MANAGER.items()
+        list(_cmd)
+        for _package_manager, _cmd in package_managers.PREPARE_CMD_BY_PACKAGE_MANAGER.items()
         if _package_manager in names_in_use
     ]
 
@@ -98,7 +104,8 @@ def find_blocked_configs(
     names_were_added = True
     while names_were_added:
         newly_blocked_names = {
-            _config.config_name for _config in selected_configs.configs
+            _config.config_name
+            for _config in selected_configs.configs
             if (_config.config_name not in unusable_names)
             and not unusable_names.isdisjoint(_config.manifest.dependencies)
         }

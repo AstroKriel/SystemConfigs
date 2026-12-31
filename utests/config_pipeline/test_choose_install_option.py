@@ -8,10 +8,12 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import choose_install_option
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    choose_install_option,
+    config_manifest,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === FIXTURES
@@ -84,7 +86,7 @@ class TestChooseInstallOption_Order(unittest.TestCase):
         package_manager = _choose_package_manager(
             install_options=FD_OPTIONS,
             present=("pacman", "cargo"),
-            profile=system_profile.SystemProfile(prefer_package_managers=("cargo",)),
+            profile=system_profile.SystemProfile(prefer_package_managers=("cargo", )),
         )
         self.assertEqual(package_manager, "cargo")
 
@@ -121,7 +123,7 @@ class TestChooseInstallOption_Order(unittest.TestCase):
                 ),
             ),
             present=("pacman", "aur"),
-            profile=system_profile.SystemProfile(prefer_package_managers=("pacman",)),
+            profile=system_profile.SystemProfile(prefer_package_managers=("pacman", )),
         )
         self.assertEqual(package_manager, "pacman")
 
@@ -138,14 +140,12 @@ class TestChooseInstallOption_Order(unittest.TestCase):
         self,
     ) -> None:
         package_manager = _choose_package_manager(
-            install_options=(
-                _make_package_option(
-                    package_manager="pacman",
-                    package="foo",
-                ),
-            ),
-            present=("pacman",),
-            profile=system_profile.SystemProfile(prefer_package_managers=("aur",)),
+            install_options=(_make_package_option(
+                package_manager="pacman",
+                package="foo",
+            ), ),
+            present=("pacman", ),
+            profile=system_profile.SystemProfile(prefer_package_managers=("aur", )),
         )
         self.assertEqual(package_manager, "pacman")
 
@@ -157,12 +157,10 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
     ) -> None:
         ## the caller needs the option to say which package manager is missing.
         package_manager = _choose_package_manager(
-            install_options=(
-                _make_package_option(
-                    package_manager="brew",
-                    package="tmux",
-                ),
-            ),
+            install_options=(_make_package_option(
+                package_manager="brew",
+                package="tmux",
+            ), ),
         )
         self.assertEqual(package_manager, "brew")
 
@@ -170,15 +168,13 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
         self,
     ) -> None:
         package_manager = _choose_package_manager(
-            install_options=(
-                _make_package_option(
-                    package_manager="aur",
-                    package="bar",
-                ),
-            ),
+            install_options=(_make_package_option(
+                package_manager="aur",
+                package="bar",
+            ), ),
             profile=system_profile.SystemProfile(
-                prefer_package_managers=("brew",),
-                exclude_package_managers=("brew",),
+                prefer_package_managers=("brew", ),
+                exclude_package_managers=("brew", ),
             ),
         )
         self.assertEqual(package_manager, "aur")
@@ -198,7 +194,7 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
                 ),
             ),
             present=("pacman", "aur"),
-            profile=system_profile.SystemProfile(exclude_package_managers=("pacman",)),
+            profile=system_profile.SystemProfile(exclude_package_managers=("pacman", )),
         )
         self.assertEqual(package_manager, "aur")
 
@@ -206,12 +202,12 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
         self,
     ) -> None:
         install_option = choose_install_option.choose_install_option(
-            install_options=(MACOS_ONLY_OPTION,),
+            install_options=(MACOS_ONLY_OPTION, ),
             state=system_state.SystemState(
-                platform_tags=("linux",),
+                platform_tags=("linux", ),
                 package_managers=(),
             ),
-            profile=system_profile.SystemProfile(platform_tags=("linux",)),
+            profile=system_profile.SystemProfile(platform_tags=("linux", )),
         )
         self.assertIsNone(install_option)
 
@@ -225,10 +221,10 @@ class TestChooseInstallOption_RuledOut(unittest.TestCase):
         install_option = choose_install_option.choose_install_option(
             install_options=(MACOS_ONLY_OPTION, pacman_option),
             state=system_state.SystemState(
-                platform_tags=("linux",),
+                platform_tags=("linux", ),
                 package_managers=(),
             ),
-            profile=system_profile.SystemProfile(exclude_package_managers=("pacman",)),
+            profile=system_profile.SystemProfile(exclude_package_managers=("pacman", )),
         )
         self.assertIsNone(install_option)
 

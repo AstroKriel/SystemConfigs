@@ -1,7 +1,11 @@
 ## { MODULE
 
 from pathlib import Path
-from scripts.setup._extras.config import ExtraConfig, SYSTEM_DIR, WORKAROUNDS_DIR
+from scripts.setup._extras.config import (
+    SYSTEM_DIR,
+    WORKAROUNDS_DIR,
+    ExtraConfig,
+)
 
 EXTRAS: dict[str, ExtraConfig] = {
     "pc/arch-x11/lightdm-locale.xprofile":

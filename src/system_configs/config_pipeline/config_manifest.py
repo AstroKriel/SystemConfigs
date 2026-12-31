@@ -50,12 +50,12 @@ class SetupStepKind(str, Enum):
 
 
 ARGUMENT_NAMES_BY_KIND: dict[SetupStepKind, tuple[str, ...]] = {
-    SetupStepKind.JOIN_GROUP: ("group",),
-    SetupStepKind.GENERATE_LOCALE: ("locale",),
-    SetupStepKind.ENABLE_SERVICE: ("service",),
-    SetupStepKind.START_AT_LOGIN: ("desktop_file",),
+    SetupStepKind.JOIN_GROUP: ("group", ),
+    SetupStepKind.GENERATE_LOCALE: ("locale", ),
+    SetupStepKind.ENABLE_SERVICE: ("service", ),
+    SetupStepKind.START_AT_LOGIN: ("desktop_file", ),
     SetupStepKind.SET_DESKTOP_SETTING: ("channel", "property", "value"),
-    SetupStepKind.SET_LOGIN_SHELL: ("shell",),
+    SetupStepKind.SET_LOGIN_SHELL: ("shell", ),
     SetupStepKind.INSTALL_EXTENSIONS: ("command", "file"),
     SetupStepKind.CLONE_TMUX_PLUGINS: ("file", "target"),
 }
@@ -153,7 +153,7 @@ class ConfigLink:
         target_is_in_home = self.target_path.startswith("~/")
         if target_is_in_home == self.requires_sudo:
             raise ValueError(
-                f"`link.requires_sudo` must be set for a target outside `~/`, and only then; got `{self.target_path}`."
+                f"`link.requires_sudo` must be set for a target outside `~/`, and only then; got `{self.target_path}`.",
             )
 
 

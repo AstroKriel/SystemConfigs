@@ -12,9 +12,11 @@ from enum import Enum
 from typing import cast
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import validate_fields
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_manifest,
+    validate_fields,
+)
 
 ##
 ## === CONSTANTS
@@ -78,15 +80,21 @@ def _manifest_to_table(
     manifest: config_manifest.ConfigManifest,
 ) -> dict[str, object]:
     return {
-        "name": manifest.name,
-        "detect": _detect_to_table(detect=manifest.detect),
-        "install_options": [_install_option_to_table(install_option=_option) for _option in manifest.install_options],
+        "name":
+        manifest.name,
+        "detect":
+        _detect_to_table(detect=manifest.detect),
+        "install_options":
+        [_install_option_to_table(install_option=_option) for _option in manifest.install_options],
         "links": [_link_to_table(link=_link) for _link in manifest.links],
-        "alternatives": manifest.alternatives,
-        "dependencies": list(manifest.dependencies),
+        "alternatives":
+        manifest.alternatives,
+        "dependencies":
+        list(manifest.dependencies),
         "generated_files": [dataclasses.asdict(_file) for _file in manifest.generated_files],
         "setup_steps": [_setup_step_to_table(setup_step=_step) for _step in manifest.setup_steps],
-        "fix": _fix_to_table(fix=manifest.fix),
+        "fix":
+        _fix_to_table(fix=manifest.fix),
     }
 
 

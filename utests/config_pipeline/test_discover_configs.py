@@ -10,9 +10,11 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import (
+    config_manifest,
+    config_problems,
+    discover_configs,
+)
 from utests.config_pipeline import make_configs
 
 ##
@@ -76,13 +78,15 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"tmux": TMUX},
-                "extras": {"conky": CONKY},
+                "tools": {
+                    "tmux": TMUX,
+                },
+                "extras": {
+                    "conky": CONKY,
+                },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             inventory.config_names,
             ("conky", "tmux"),
@@ -106,12 +110,13 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"tmux": TMUX, "conky": CONKY},
+                "tools": {
+                    "tmux": TMUX,
+                    "conky": CONKY,
+                },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             list(inventory.config_names),
             sorted(inventory.config_names),
@@ -123,15 +128,15 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "extras": {"conky": CONKY},
+                "extras": {
+                    "conky": CONKY,
+                },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             inventory["conky"].manifest.dependencies,
-            ("lua",),
+            ("lua", ),
         )
 
     def test_same_folders_give_the_same_inventory(
@@ -140,16 +145,16 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"tmux": TMUX},
-                "extras": {"conky": CONKY},
+                "tools": {
+                    "tmux": TMUX,
+                },
+                "extras": {
+                    "conky": CONKY,
+                },
             },
         )
-        first = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
-        second = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        first = discover_configs.discover_configs(configs_root=configs_root)
+        second = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             first,
             second,
@@ -164,16 +169,16 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"fd": TMUX},
-                "extras": {"fd": CONKY},
+                "tools": {
+                    "fd": TMUX,
+                },
+                "extras": {
+                    "fd": CONKY,
+                },
             },
         )
-        with self.assertRaises(
-            config_problems.ConfigProblemsError,
-        ) as caught:
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            discover_configs.discover_configs(configs_root=configs_root)
         problem, = caught.exception.problems
         self.assertIn("config name is used more than once: `fd`", problem)
 
@@ -183,15 +188,14 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"tmux": TMUX, "broken": BAD_WHEN_KEY},
+                "tools": {
+                    "tmux": TMUX,
+                    "broken": BAD_WHEN_KEY,
+                },
             },
         )
-        with self.assertRaises(
-            config_problems.ConfigProblemsError,
-        ):
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+        with self.assertRaises(config_problems.ConfigProblemsError):
+            discover_configs.discover_configs(configs_root=configs_root)
 
     def test_every_problem_is_reported_at_once(
         self,
@@ -199,16 +203,16 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
         configs_root = _make_configs_root(
             test_case=self,
             tree={
-                "tools": {"broken-too": BAD_WHEN_KEY},
-                "extras": {"broken": BAD_WHEN_KEY},
+                "tools": {
+                    "broken-too": BAD_WHEN_KEY,
+                },
+                "extras": {
+                    "broken": BAD_WHEN_KEY,
+                },
             },
         )
-        with self.assertRaises(
-            config_problems.ConfigProblemsError,
-        ) as caught:
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             len(caught.exception.problems),
             2,
@@ -219,7 +223,11 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
     ) -> None:
         configs_root = _make_configs_root(
             test_case=self,
-            tree={"tools": {"tmux": TMUX + '[[link]]\nsource = "tmux.conf"\ntarget = "~/.tmux.conf"\nmode = "link"\n'}},
+            tree={
+                "tools": {
+                    "tmux": TMUX + '[[link]]\nsource = "tmux.conf"\ntarget = "~/.tmux.conf"\nmode = "link"\n',
+                },
+            },
         )
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             discover_configs.discover_configs(configs_root=configs_root)

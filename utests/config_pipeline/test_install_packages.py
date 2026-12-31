@@ -8,9 +8,11 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import install_packages
-from system_configs.config_pipeline import package_managers
+from system_configs.config_pipeline import (
+    config_inventory,
+    install_packages,
+    package_managers,
+)
 from utests.config_pipeline import make_configs
 
 ##
@@ -31,12 +33,13 @@ class TestInstallPackages_Blocked(unittest.TestCase):
         inventory = make_configs.make_inventory(
             test_case=self,
             manifest_texts={
-                _config_name: f'name = "x"\ndependencies = {_dependencies}\n[[install]]\nkind = "config-only"\n'
+                _config_name:
+                f'name = "x"\ndependencies = {_dependencies}\n[[install]]\nkind = "config-only"\n'
                 for _config_name, _dependencies in dependencies_by_name.items()
             },
         )
         blocked_configs = install_packages.find_blocked_configs(
-            failed_names=("lua",),
+            failed_names=("lua", ),
             selected_configs=config_inventory.SelectedConfigs(configs=inventory.configs),
         )
         self.assertEqual(blocked_configs, ("bar", "baz"))

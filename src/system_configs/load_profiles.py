@@ -5,8 +5,9 @@
 ##
 
 ## stdlib
-from dataclasses import dataclass
 import tomllib
+
+from dataclasses import dataclass
 from typing import cast
 
 ## local

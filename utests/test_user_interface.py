@@ -406,7 +406,10 @@ class TestUserInterface_Installs(unittest.TestCase):
             answer="y\n",
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("these could not be installed, so what needs them was not linked: `zsh`.", result.stdout)
+        self.assertIn(
+            "these could not be installed, so what needs them was not linked: `zsh`.",
+            result.stdout,
+        )
         self.assertIn("~/.config/tmux", machine.get_links())
         self.assertNotIn("~/.zshrc", machine.get_links())
 

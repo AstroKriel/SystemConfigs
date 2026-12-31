@@ -5,10 +5,12 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    config_manifest,
+    package_managers,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === CHOOSE
@@ -28,9 +30,7 @@ def choose_install_option(
     A missing package manager only moves an option to the back, so the caller can say what is missing.
     """
     allowed_options = [
-        _option
-        for _option in install_options
-        if _check_option_is_allowed(
+        _option for _option in install_options if _check_option_is_allowed(
             install_option=_option,
             profile=profile,
         )
