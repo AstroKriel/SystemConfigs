@@ -1,4 +1,5 @@
 name = "Neovim"
+dependencies = ["tree-sitter-cli"] # compiles the treesitter parsers
 
 [detect]
 command = "nvim"

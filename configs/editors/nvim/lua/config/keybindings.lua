@@ -5,8 +5,7 @@ vim.keymap.set("n", "<ScrollWheelUp>",   "<Cmd>keepjumps normal! gk0<CR>", { sil
 -- File tree toggle
 vim.keymap.set("n", "<leader>e", "<cmd>NvimTreeToggle<CR>", { desc = "Toggle file explorer" })
 
--- LSP hover popup
-vim.keymap.set("n", "K", vim.lsp.buf.hover, { desc = "LSP Hover" })
+-- LSP hover popup; `K`, which opens it, is set in `plugins/lsp.lua`
 vim.keymap.set("n", "<leader>k", function()
   vim.cmd("pclose")
 end, { desc = "Close hover popup" })

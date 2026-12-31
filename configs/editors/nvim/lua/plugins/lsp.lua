@@ -1,7 +1,5 @@
--- make all lsp floating windows use a rounded white border
-local float_opts = { border = "rounded", max_width=80, focusable = false }
-vim.lsp.handlers["textDocument/hover"] = vim.lsp.with(vim.lsp.handlers.hover, float_opts)
-vim.lsp.handlers["textDocument/signatureHelp"] = vim.lsp.with(vim.lsp.handlers.signature_help, float_opts)
+-- lsp popups have a rounded white border; the options go to each call, since neovim 0.13 removed `vim.lsp.with`
+local float_opts = { border = "rounded", max_width = 80, focusable = false }
 vim.api.nvim_set_hl(0, "NormalFloat",  { bg = "black" })
 vim.api.nvim_set_hl(0, "FloatBorder", { fg = "white", bg = "black" })
 
@@ -24,6 +22,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
     map("grt", require("telescope.builtin").lsp_type_definitions, "[G]oto [T]ype Definition")
     map("gO", require("telescope.builtin").lsp_document_symbols, "Open Document Symbols")
+    map("K", function() vim.lsp.buf.hover(float_opts) end, "Hover")
+    map("<C-s>", function() vim.lsp.buf.signature_help(float_opts) end, "Signature Help", "i")
     map("gW", require("telescope.builtin").lsp_dynamic_workspace_symbols, "Open Workspace Symbols")
   end,
 })
