@@ -85,14 +85,13 @@ return {
 
   { -- Treesitter: better syntax highlighting and indentation
     "nvim-treesitter/nvim-treesitter",
-    branch = "master", -- keeps the classic `nvim-treesitter.configs` API this config uses;
-                        -- the `main` branch removed it in a rewrite
+    branch = "main", -- needs neovim 0.12; the older `master` branch fails there
+    lazy = false,
     build = ":TSUpdate", -- ensures parsers are up to date
     dependencies = {
       { -- syntax-aware motions and text objects (]m between functions, am/im, ...)
         "nvim-treesitter/nvim-treesitter-textobjects",
-        branch = "master", -- must match the nvim-treesitter pin above: the `main`
-                            -- branch dropped the `textobjects` config table
+        branch = "main", -- must match the nvim-treesitter branch above
       },
     },
     config = function()
