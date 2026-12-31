@@ -5,6 +5,7 @@
   "~/.config/zed/keymap.json": "configs/editors/zed/keymap.json",
   "~/.config/zed/settings.json": "configs/editors/zed/settings.json",
   "~/.shell_aliases": "configs/shell/common/shell_aliases",
+  "~/.shell_completion": "configs/shell/common/shell_completion",
   "~/.shell_functions": "configs/shell/common/shell_functions",
   "~/.shell_options": "configs/shell/common/shell_options",
   "~/.shell_paths": "configs/shell/common/shell_paths",

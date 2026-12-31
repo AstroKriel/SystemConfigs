@@ -25,5 +25,6 @@ source_if_present "$HOME/.shell_paths"
 source_if_present "$HOME/.path_aliases"
 source_if_present "$HOME/.shell_local"
 source_if_present "$HOME/.shell_hpc"
+source_if_present "$HOME/.shell_completion"
 
 ## .

@@ -38,7 +38,7 @@ class ShellConfig:
     files: list[str]
 
 
-COMMON_FILES = ["shell_aliases", "shell_functions", "shell_options", "shell_paths"]
+COMMON_FILES = ["shell_aliases", "shell_completion", "shell_functions", "shell_options", "shell_paths"]
 
 SHELLS = [
     ShellConfig(

@@ -32,5 +32,6 @@ source_if_present "$HOME/.shell_ssh_agent"
 ##
 
 autoload -Uz compinit && compinit
+source_if_present "$HOME/.shell_completion"
 
 ## .

@@ -1,0 +1,24 @@
+##
+## === TAB COMPLETION
+## the shell asks a tool what can come next; the script that sets this up is installed beside each tool.
+##
+
+complete_own_tools() {
+    local tool_name tool_path beside_path register_path=""
+    local tool_names=()
+    for tool_name in git_helpers github_helpers pypi_helpers ssh_helper tmux_helpers vim_helpers python_helpers ffmpeg_helpers program_insight; do
+        tool_path="$(command -v "$tool_name")" || continue
+        beside_path="$(dirname "$(readlink -f "$tool_path")")/register-python-argcomplete"
+        ## a tool without the script would run when Tab is pressed, so it is left out
+        [[ -x "$beside_path" ]] || continue
+        tool_names+=("$tool_name")
+        register_path="$beside_path"
+    done
+    ## called once for all tools, since every call starts Python
+    [[ -n "$register_path" ]] && eval "$("$register_path" "${tool_names[@]}")"
+}
+
+complete_own_tools
+unset -f complete_own_tools
+
+## .

@@ -9,6 +9,11 @@ target = "~/.shell_aliases"
 mode   = "link"
 
 [[link]]
+source = "shell_completion"
+target = "~/.shell_completion"
+mode   = "link"
+
+[[link]]
 source = "shell_functions"
 target = "~/.shell_functions"
 mode   = "link"
