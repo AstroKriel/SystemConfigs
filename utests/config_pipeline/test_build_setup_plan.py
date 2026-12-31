@@ -149,8 +149,8 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
         plan = _build_plan(
             test_case=self,
             manifest_texts={"conky": CONKY_MANIFEST},
-            profile=system_profile.SystemProfile(extras=("conky",)),
-            present=("pacman",),
+            profile=system_profile.SystemProfile(extras=("conky", )),
+            present=("pacman", ),
         )
         lua_action, conky_action, _ = plan.actions
         self.assertEqual(
@@ -168,9 +168,12 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
     ) -> None:
         plan = _build_plan(
             test_case=self,
-            manifest_texts={"shell-bash": BASH_MANIFEST, "shell-zsh": ZSH_MANIFEST},
+            manifest_texts={
+                "shell-bash": BASH_MANIFEST,
+                "shell-zsh": ZSH_MANIFEST,
+            },
             profile=system_profile.SystemProfile(shell="shell-zsh"),
-            present=("pacman",),
+            present=("pacman", ),
         )
         self.assertEqual(
             _summarise_plan(plan=plan),
@@ -184,10 +187,9 @@ class TestBuildSetupPlan_Order(unittest.TestCase):
             _build_plan(
                 test_case=self,
                 manifest_texts={"conky": CONKY_MANIFEST},
-                profile=system_profile.SystemProfile(extras=("conky",)),
-                present=("pacman",),
-            )
-            for _ in range(2)
+                profile=system_profile.SystemProfile(extras=("conky", )),
+                present=("pacman", ),
+            ) for _ in range(2)
         )
         self.assertEqual(first_plan, second_plan)
 
@@ -200,8 +202,8 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
         plan = _build_plan(
             test_case=self,
             manifest_texts={"zed": ZED_MANIFEST},
-            profile=system_profile.SystemProfile(editors=("zed",)),
-            present=("pacman",),
+            profile=system_profile.SystemProfile(editors=("zed", )),
+            present=("pacman", ),
         )
         self.assertEqual(
             _summarise_plan(plan=plan),
@@ -225,10 +227,10 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
             test_case=self,
             manifest_texts={"zed": ZED_MANIFEST},
             profile=system_profile.SystemProfile(
-                editors=("zed",),
+                editors=("zed", ),
                 set_login_shell=False,
             ),
-            present=("pacman",),
+            present=("pacman", ),
         )
         self.assertEqual(_summarise_plan(plan=plan), ["install zed", "generate zed", "link zed"])
 
@@ -238,8 +240,8 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
         plan = _build_plan(
             test_case=self,
             manifest_texts={"tmux": TMUX_MANIFEST},
-            profile=system_profile.SystemProfile(tools=("tmux",)),
-            installed=("tmux",),
+            profile=system_profile.SystemProfile(tools=("tmux", )),
+            installed=("tmux", ),
         )
         self.assertEqual(_summarise_plan(plan=plan), ["link tmux"])
 
@@ -254,7 +256,7 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
             },
             profile=system_profile.SystemProfile(
                 shell="zsh",
-                extras=("conky",),
+                extras=("conky", ),
             ),
             links_only=True,
         )
@@ -267,13 +269,13 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
             test_case=self,
             manifest_texts={"tmux": TMUX_MANIFEST},
             profile=system_profile.SystemProfile(
-                platform_tags=("hpc",),
-                tools=("tmux",),
+                platform_tags=("hpc", ),
+                tools=("tmux", ),
             ),
-            present=("brew",),
+            present=("brew", ),
         )
         self.assertEqual(plan.actions, ())
-        self.assertEqual(plan.skipped_configs, ("tmux",))
+        self.assertEqual(plan.skipped_configs, ("tmux", ))
 
 
 class TestBuildSetupPlan_Problems(unittest.TestCase):
@@ -284,12 +286,15 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             _build_plan(
                 test_case=self,
-                manifest_texts={"tmux": TMUX_MANIFEST, "zed": TMUX_MANIFEST},
+                manifest_texts={
+                    "tmux": TMUX_MANIFEST,
+                    "zed": TMUX_MANIFEST,
+                },
                 profile=system_profile.SystemProfile(
                     tools=("tmux", "zed"),
-                    package_managers=("brew",),
+                    package_managers=("brew", ),
                 ),
-                platform_tags=("macos",),
+                platform_tags=("macos", ),
             )
         problem, = caught.exception.problems
         self.assertIn("https://brew.sh", problem)
@@ -301,10 +306,10 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
         plan = _build_plan(
             test_case=self,
             manifest_texts={"conky": CONKY_MANIFEST},
-            profile=system_profile.SystemProfile(extras=("conky",)),
+            profile=system_profile.SystemProfile(extras=("conky", )),
             platform_tags=("linux", "arch"),
-            installed=("conky",),
-            installed_packages=("lua",),
+            installed=("conky", ),
+            installed_packages=("lua", ),
         )
         self.assertEqual(_summarise_plan(plan=plan), ["link conky"])
 
@@ -314,9 +319,15 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             _build_plan(
                 test_case=self,
-                manifest_texts={"zathura": ZATHURA_MANIFEST, "qux": QUX_MANIFEST},
-                profile=system_profile.SystemProfile(platform_tags=("linux",), extras=("zathura", "qux")),
-                platform_tags=("linux",),
+                manifest_texts={
+                    "zathura": ZATHURA_MANIFEST,
+                    "qux": QUX_MANIFEST,
+                },
+                profile=system_profile.SystemProfile(
+                    platform_tags=("linux", ),
+                    extras=("zathura", "qux"),
+                ),
+                platform_tags=("linux", ),
             )
         self.assertEqual(
             caught.exception.problems,
@@ -332,9 +343,12 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             _build_plan(
                 test_case=self,
-                manifest_texts={"tmux": TMUX_MANIFEST, "tmux-two": TMUX_MANIFEST},
+                manifest_texts={
+                    "tmux": TMUX_MANIFEST,
+                    "tmux-two": TMUX_MANIFEST,
+                },
                 profile=system_profile.SystemProfile(tools=("tmux", "tmux-two")),
-                present=("brew",),
+                present=("brew", ),
             )
         problem, = caught.exception.problems
         self.assertIn("more than one link would be made at `~/.config/tmux/tmux.conf`", problem)
@@ -349,7 +363,10 @@ class TestBuildSetupPlan_Problems(unittest.TestCase):
                 profile=system_profile.SystemProfile(platform_tags=("linux", "arch", "hpc")),
                 platform_tags=("linux", "ubuntu"),
             )
-        self.assertEqual(caught.exception.problems, ("the profile is for `arch`, which this machine is not.",))
+        self.assertEqual(
+            caught.exception.problems,
+            ("the profile is for `arch`, which this machine is not.", ),
+        )
 
 
 ##

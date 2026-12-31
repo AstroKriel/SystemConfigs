@@ -44,19 +44,19 @@ class TestSetupSteps_Commands(unittest.TestCase):
     ) -> list[str]:
         """Return the commands left to run when every query prints `output`."""
         with (
-            mock.patch.object(
-                setup_steps,
-                "_query",
-                return_value=output,
-            ),
-            mock.patch.object(
-                pwd,
-                "getpwuid",
-                return_value=SimpleNamespace(
-                    pw_name="tester",
-                    pw_shell=login_shell_path,
+                mock.patch.object(
+                    setup_steps,
+                    "_query",
+                    return_value=output,
                 ),
-            ),
+                mock.patch.object(
+                    pwd,
+                    "getpwuid",
+                    return_value=SimpleNamespace(
+                        pw_name="tester",
+                        pw_shell=login_shell_path,
+                    ),
+                ),
         ):
             cmds = setup_steps._get_cmds(
                 setup_step=config_manifest.SetupStep(

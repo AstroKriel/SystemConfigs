@@ -21,7 +21,7 @@ class TestPackageManagers_Candidates(unittest.TestCase):
         self,
     ) -> None:
         self.assertEqual(
-            package_managers.get_candidate_package_managers(platform_tags=("arch",)),
+            package_managers.get_candidate_package_managers(platform_tags=("arch", )),
             ("pacman", "aur"),
         )
 
@@ -37,7 +37,7 @@ class TestPackageManagers_Candidates(unittest.TestCase):
         self,
     ) -> None:
         self.assertEqual(
-            package_managers.get_candidate_package_managers(platform_tags=("hpc",)),
+            package_managers.get_candidate_package_managers(platform_tags=("hpc", )),
             (),
         )
 

@@ -80,13 +80,13 @@ class TestMergeJsoncFiles_Problems(unittest.TestCase):
             "empty folder": {},
             "mix": {
                 "a.jsonc": "{}",
-                "b.jsonc": "[]"
+                "b.jsonc": "[]",
             },
             "invalid JSON": {
-                "a.jsonc": "{"
+                "a.jsonc": "{",
             },
             "neither": {
-                "a.jsonc": "1"
+                "a.jsonc": "1",
             },
         }
         for reason, texts in bad_texts.items():

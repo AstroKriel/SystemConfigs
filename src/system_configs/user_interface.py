@@ -185,11 +185,11 @@ def _find_differences(
     )
     ## a link that needs `sudo` is outside any home folder, so a run with a temporary one must not make it.
     compared_links = tuple(
-        _link for _link in all_compared_links
-        if paths.home_is_real or (not _link.requires_sudo)
+        _link for _link in all_compared_links if paths.home_is_real or (not _link.requires_sudo)
     )
     targets_passed_over = tuple(
-        str(_link.target_path) for _link in all_compared_links
+        str(_link.target_path)
+        for _link in all_compared_links
         if (not paths.home_is_real) and _link.requires_sudo
     )
     problems.extend(
@@ -302,7 +302,9 @@ def _show_differences(
         state_text = _describe_state(compared_link=compared_link)
         manage_log.log_note(f"`{compared_link.config_name}`: {state_text}: {compared_link.target_path}")
     for recorded_link in differences.links_to_remove:
-        manage_log.log_note(f"`{recorded_link.config_name}`: link is no longer wanted: {recorded_link.target_path}")
+        manage_log.log_note(
+            f"`{recorded_link.config_name}`: link is no longer wanted: {recorded_link.target_path}",
+        )
 
 
 def _show_files_changed_outside(
@@ -312,7 +314,10 @@ def _show_files_changed_outside(
     for changed_file in differences.files_changed_outside:
         manage_log.log_note(
             f"`{changed_file.config_name}`: left alone, since another program changed it: {changed_file.output_path}",
-            items={str(_number): _text for _number, _text in enumerate(changed_file.differences, start=1)},
+            items={
+                str(_number): _text
+                for _number, _text in enumerate(changed_file.differences, start=1)
+            },
         )
         manage_log.log_note(
             f"to keep these, add them to {changed_file.source_dir}; to drop them, delete the generated file; "
@@ -385,7 +390,8 @@ def _show_pending_steps(
     """List each setup step that is not done, with the exact commands that would do it."""
     for pending_step in pending_steps:
         cmds_by_number = {
-            str(_cmd_index + 1): shlex.join(_cmd) for _cmd_index, _cmd in enumerate(pending_step.cmds)
+            str(_cmd_index + 1): shlex.join(_cmd)
+            for _cmd_index, _cmd in enumerate(pending_step.cmds)
         }
         manage_log.log_note(
             f"`{pending_step.config_name}`: setup step is not done: {pending_step.description}",
@@ -539,7 +545,9 @@ def _run_pending_steps(
             selected_configs=selected_configs,
             paths=paths,
         )
-        steps_need_new_login = any(_step.needs_new_login for _step in pending_steps if _step not in failed_steps)
+        steps_need_new_login = any(
+            _step.needs_new_login for _step in pending_steps if _step not in failed_steps
+        )
         if steps_need_new_login:
             manage_log.log_note("log out and back in for every setup step to take effect")
     return pending_steps, failed_steps
@@ -597,9 +605,7 @@ def list_configs() -> None:
         selected_names = selected_configs.config_names
     use_by_name: dict[str, str] = {}
     for config in inventory.configs:
-        config_is_linked = any(
-            _link.config_name == config.config_name for _link in record.links
-        )
+        config_is_linked = any(_link.config_name == config.config_name for _link in record.links)
         if config.config_name in selected_names:
             use_by_name[config.config_name] = "used on this machine"
         elif config_is_linked:
@@ -677,7 +683,9 @@ def apply(
     inventory = _load_inventory()
     profile = _load_profile(paths=paths)
     if not paths.home_is_real:
-        manage_log.log_note("the home folder is not the real one, so nothing outside it is installed or set up")
+        manage_log.log_note(
+            "the home folder is not the real one, so nothing outside it is installed or set up",
+        )
     selected_configs = select_configs.select_configs(
         inventory=inventory,
         profile=profile,
@@ -805,7 +813,7 @@ def link(
     )
     differences = _find_differences(
         plan=plan,
-        planned_names=(config_name,),
+        planned_names=(config_name, ),
         inventory=inventory,
         paths=paths,
     )
@@ -898,7 +906,8 @@ COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
             cmds=[
                 manage_cli.Command(
                     name="apply",
-                    description="install and set up what is missing, after asking, and link every config in the profile",
+                    description=
+                    "install and set up what is missing, after asking, and link every config in the profile",
                     fn=apply,
                     args=[
                         cmd_args.FlagArgument(

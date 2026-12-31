@@ -69,7 +69,10 @@ def ensure_dir_exists(
     elif dry_run:
         logger_fn(f"[dry-run] Would create directory: {directory}")
     else:
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
         logger_fn(f"Created directory: {directory}")
 
 

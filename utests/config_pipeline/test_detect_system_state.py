@@ -38,7 +38,7 @@ class TestDetectSystemState_PlatformTags(unittest.TestCase):
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=("macos",),
+            expected=("macos", ),
             system_name="Darwin",
             os_release=None,
         )
@@ -58,14 +58,17 @@ class TestDetectSystemState_PlatformTags(unittest.TestCase):
         self._ensure_platform_tags_are(
             expected=("linux", "ubuntu"),
             system_name="Linux",
-            os_release={"ID": "linuxmint", "ID_LIKE": "ubuntu debian"},
+            os_release={
+                "ID": "linuxmint",
+                "ID_LIKE": "ubuntu debian",
+            },
         )
 
     def test_unknown_distribution_is_only_linux(
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=("linux",),
+            expected=("linux", ),
             system_name="Linux",
             os_release={"ID": "gentoo"},
         )
@@ -74,7 +77,7 @@ class TestDetectSystemState_PlatformTags(unittest.TestCase):
         self,
     ) -> None:
         self._ensure_platform_tags_are(
-            expected=("linux",),
+            expected=("linux", ),
             system_name="Linux",
             os_release=None,
         )
@@ -107,10 +110,10 @@ class TestDetectSystemState_PackageManagers(unittest.TestCase):
             return "/usr/bin/paru"
 
         present_package_managers = detect_system_state._get_present_package_managers(
-            candidates=("aur",),
+            candidates=("aur", ),
             find_program_fn=find_program,
         )
-        self.assertEqual(present_package_managers, ("aur",))
+        self.assertEqual(present_package_managers, ("aur", ))
         self.assertEqual(checked_cmds, ["paru"])
 
     def test_no_candidates_gives_none(
@@ -149,7 +152,7 @@ class TestDetectSystemState_InstalledConfigs(unittest.TestCase):
         self._ensure_installed_is(
             expected=True,
             detect_text='[detect]\ncommand = ["zeditor", "zed"]',
-            found_commands=("zed",),
+            found_commands=("zed", ),
         )
 
     def test_missing_command_is_not_installed(
@@ -182,18 +185,18 @@ class TestDetectSystemState_InstalledPackages(unittest.TestCase):
         }
         for package_manager, output in output_by_package_manager.items():
             with (
-                self.subTest(package_manager=package_manager),
-                mock.patch.object(
-                    detect_system_state,
-                    "_query_packages",
-                    return_value=output,
-                ),
+                    self.subTest(package_manager=package_manager),
+                    mock.patch.object(
+                        detect_system_state,
+                        "_query_packages",
+                        return_value=output,
+                    ),
             ):
                 installed_packages = detect_system_state._find_installed_packages(
                     packages=("lua", "xdotool"),
-                    present_package_managers=(package_manager,),
+                    present_package_managers=(package_manager, ),
                 )
-                self.assertEqual(installed_packages, ("lua",))
+                self.assertEqual(installed_packages, ("lua", ))
 
 
 class TestDetectSystemState_ThisMachine(unittest.TestCase):

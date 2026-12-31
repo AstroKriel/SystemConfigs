@@ -279,7 +279,12 @@ class TestUserInterface_Apply(unittest.TestCase):
         link_text = '[[link]]\nsource = "zsh_prompt"\ntarget = "~/.zsh_prompt"\nmode   = "link"\n'
         manifest_text = manifest_path.read_text()
         self.assertIn(link_text, manifest_text)
-        manifest_path.write_text(manifest_text.replace(link_text, ""))
+        manifest_path.write_text(
+            manifest_text.replace(
+                link_text,
+                "",
+            ),
+        )
         (manifest_path.parent / "zsh_prompt").unlink()
         machine.run_and_check("apply", "--links-only")
         self.assertFalse(os.path.lexists(target_path))
@@ -406,7 +411,10 @@ class TestUserInterface_Installs(unittest.TestCase):
             answer="y\n",
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("these could not be installed, so what needs them was not linked: `zsh`.", result.stdout)
+        self.assertIn(
+            "these could not be installed, so what needs them was not linked: `zsh`.",
+            result.stdout,
+        )
         self.assertIn("~/.config/tmux", machine.get_links())
         self.assertNotIn("~/.zshrc", machine.get_links())
 

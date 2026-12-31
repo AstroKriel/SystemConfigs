@@ -74,7 +74,12 @@ def _get_profile_names(
     profile_names = {*profile.tools, *profile.editors}
     for extra in profile.extras:
         extra_path = _get_extra_path(extra=extra)
-        profile_names.add(names_by_linked_path.get(extra_path, extra))
+        profile_names.add(
+            names_by_linked_path.get(
+                extra_path,
+                extra,
+            ),
+        )
     if profile.shell is not None:
         profile_names.add(profile.shell)
     return tuple(sorted(profile_names))
@@ -142,9 +147,8 @@ def _get_unchosen_alternatives(
     chosen_alternatives = {inventory[_name].manifest.alternatives for _name in listed_names}
     chosen_alternatives.discard(None)
     return tuple(
-        _config.config_name
-        for _config in inventory.configs
-        if (_config.manifest.alternatives in chosen_alternatives) and (_config.config_name not in listed_names)
+        _config.config_name for _config in inventory.configs if
+        (_config.manifest.alternatives in chosen_alternatives) and (_config.config_name not in listed_names)
     )
 
 

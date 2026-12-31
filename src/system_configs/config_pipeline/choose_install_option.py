@@ -28,9 +28,7 @@ def choose_install_option(
     A missing package manager only moves an option to the back, so the caller can say what is missing.
     """
     allowed_options = [
-        _option
-        for _option in install_options
-        if _check_option_is_allowed(
+        _option for _option in install_options if _check_option_is_allowed(
             install_option=_option,
             profile=profile,
         )

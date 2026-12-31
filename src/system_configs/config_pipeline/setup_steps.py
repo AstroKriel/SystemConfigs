@@ -165,14 +165,16 @@ def _get_join_group_cmds(
     if group in joined_groups:
         return ()
     else:
-        return (("sudo", "usermod", "--append", "--groups", group, user_name),)
+        return (("sudo", "usermod", "--append", "--groups", group, user_name), )
 
 
 def _get_generate_locale_cmds(
     *,
     locale: str,
 ) -> Cmds:
-    generated_locales = [_simplify_locale(locale=_line) for _line in _query(cmd_parts=["locale", "-a"]).splitlines()]
+    generated_locales = [
+        _simplify_locale(locale=_line) for _line in _query(cmd_parts=["locale", "-a"]).splitlines()
+    ]
     if _simplify_locale(locale=locale) in generated_locales:
         return ()
     else:
@@ -199,7 +201,7 @@ def _get_enable_service_cmds(
     if service_state == "enabled":
         return ()
     else:
-        return (("systemctl", "--user", "enable", service),)
+        return (("systemctl", "--user", "enable", service), )
 
 
 def _get_start_at_login_cmds(
@@ -228,7 +230,7 @@ def _get_set_desktop_setting_cmds(
     if current_value == value:
         return ()
     else:
-        return ((*cmd_parts, "--create", "--type", "string", "--set", value),)
+        return ((*cmd_parts, "--create", "--type", "string", "--set", value), )
 
 
 def _get_set_login_shell_cmds(
@@ -239,7 +241,7 @@ def _get_set_login_shell_cmds(
     if Path(current_shell_path).name == shell:
         return ()
     else:
-        return (("sudo", "chsh", "-s", _find_login_shell_path(shell=shell), _get_user_name()),)
+        return (("sudo", "chsh", "-s", _find_login_shell_path(shell=shell), _get_user_name()), )
 
 
 def _find_login_shell_path(

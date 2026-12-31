@@ -108,7 +108,7 @@ def _find_differences(
     try:
         current_content = merge_jsonc_files.parse_jsonc(jsonc_text=current_text)
     except json.JSONDecodeError as error:
-        return (f"the file is not valid JSON: {error}",)
+        return (f"the file is not valid JSON: {error}", )
     new_content = merge_jsonc_files.parse_jsonc(jsonc_text=new_text)
     return tuple(
         _describe_differences(
@@ -133,7 +133,9 @@ def _describe_differences(
         shown_name = setting_name or "the whole file"
         if isinstance(current_value, list):
             return [f"{shown_name}: the list differs from the source files"]
-        return [f"{shown_name}: {json.dumps(current_value)} in the file, {json.dumps(new_value)} in the source files"]
+        return [
+            f"{shown_name}: {json.dumps(current_value)} in the file, {json.dumps(new_value)} in the source files",
+        ]
     current_settings = cast(dict[str, object], current_value)
     new_settings = cast(dict[str, object], new_value)
     descriptions: list[str] = []
@@ -142,7 +144,9 @@ def _describe_differences(
         if key not in new_settings:
             descriptions.append(f"{nested_name}: only in the file, as {json.dumps(current_settings[key])}")
         elif key not in current_settings:
-            descriptions.append(f"{nested_name}: only in the source files, as {json.dumps(new_settings[key])}")
+            descriptions.append(
+                f"{nested_name}: only in the source files, as {json.dumps(new_settings[key])}",
+            )
         else:
             descriptions.extend(
                 _describe_differences(

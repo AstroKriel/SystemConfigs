@@ -65,7 +65,9 @@ def _get_links(
 ) -> dict[str, str]:
     """Return the source of each planned link, by target."""
     return {
-        _action.link.target_path: _action.link.source_path for _action in plan.actions if _action.link is not None
+        _action.link.target_path: _action.link.source_path
+        for _action in plan.actions
+        if _action.link is not None
     }
 
 

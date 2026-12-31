@@ -124,7 +124,9 @@ def _find_base_clone(
     if git_dir == common_git_dir:
         return repo_dir
     if common_git_dir.name != ".git":
-        raise RuntimeError(f"base clone not found for the worktree {repo_dir}; its git folder is {common_git_dir}.")
+        raise RuntimeError(
+            f"base clone not found for the worktree {repo_dir}; its git folder is {common_git_dir}.",
+        )
     return common_git_dir.parent
 
 

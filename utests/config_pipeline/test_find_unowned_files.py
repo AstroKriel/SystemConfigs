@@ -45,7 +45,7 @@ class TestFindUnownedFiles_LooseFiles(unittest.TestCase):
             configs_root=configs_root,
             inventory=discover_configs.discover_configs(configs_root=configs_root),
         )
-        self.assertEqual(unowned_files, ("configs/slurm.sh",))
+        self.assertEqual(unowned_files, ("configs/slurm.sh", ))
 
 
 ##

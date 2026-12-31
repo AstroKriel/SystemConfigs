@@ -150,7 +150,7 @@ def _find_platform_problems(
     wrong_tags_were_found = len(wrong_tags) > 0
     if wrong_tags_were_found:
         joined_tags = ", ".join(f"`{_tag}`" for _tag in wrong_tags)
-        return (f"the profile is for {joined_tags}, which this machine is not.",)
+        return (f"the profile is for {joined_tags}, which this machine is not.", )
     else:
         return ()
 

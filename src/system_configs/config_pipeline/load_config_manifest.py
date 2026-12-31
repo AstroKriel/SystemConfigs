@@ -93,7 +93,8 @@ def _create_manifest(
             param_name="name",
         ),
         install_options=tuple(
-            _create_install_option(raw_install_option=_raw_install_option) for _raw_install_option in raw_install_options
+            _create_install_option(raw_install_option=_raw_install_option)
+            for _raw_install_option in raw_install_options
         ),
         detect=_create_detect(raw_detect=raw_manifest.get("detect")),
         links=tuple(_create_link(raw_link=_raw_link) for _raw_link in raw_links),
@@ -108,7 +109,9 @@ def _create_manifest(
         generated_files=tuple(
             _create_generated_file(raw_generated_file=_raw_file) for _raw_file in raw_generated_files
         ),
-        setup_steps=tuple(_create_setup_step(raw_setup_step=_raw_setup_step) for _raw_setup_step in raw_setup_steps),
+        setup_steps=tuple(
+            _create_setup_step(raw_setup_step=_raw_setup_step) for _raw_setup_step in raw_setup_steps
+        ),
         fix=_create_fix(raw_fix=raw_manifest.get("fix")),
     )
 
@@ -213,7 +216,8 @@ def _create_setup_step(
             param_name="setup_step.kind",
         ),
         arguments={
-            _argument_name: validate_fields.as_text(
+            _argument_name:
+            validate_fields.as_text(
                 _raw_argument,
                 param_name=f"setup_step.arguments.{_argument_name}",
             )
@@ -294,7 +298,7 @@ def _create_detect(
     )
     raw_command = detect_table.get("command", [])
     if isinstance(raw_command, str):
-        commands = (raw_command,)
+        commands = (raw_command, )
     else:
         commands = validate_fields.as_texts(
             raw_command,

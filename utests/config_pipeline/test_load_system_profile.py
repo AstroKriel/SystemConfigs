@@ -55,9 +55,9 @@ exclude_package_managers = ["dnf"]
         self.assertEqual(profile.platform_tags, ("linux", "arch"))
         self.assertFalse(profile.set_login_shell)
         self.assertEqual(profile.tools, ("tmux", "ghostty"))
-        self.assertEqual(profile.package_managers, ("brew",))
-        self.assertEqual(profile.prefer_package_managers, ("cargo",))
-        self.assertEqual(profile.exclude_package_managers, ("dnf",))
+        self.assertEqual(profile.package_managers, ("brew", ))
+        self.assertEqual(profile.prefer_package_managers, ("cargo", ))
+        self.assertEqual(profile.exclude_package_managers, ("dnf", ))
 
     def test_missing_fields_default_empty(
         self,
@@ -83,8 +83,8 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             profile_text='tools = "tmux"\n',
         )
         with self.assertRaisesRegex(
-            ValueError,
-            "`tools` must be a list",
+                ValueError,
+                "`tools` must be a list",
         ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
@@ -96,8 +96,8 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             profile_text="tools = [1, 2]\n",
         )
         with self.assertRaisesRegex(
-            ValueError,
-            "`tools` must contain only strings",
+                ValueError,
+                "`tools` must contain only strings",
         ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
@@ -109,8 +109,8 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             profile_text="tools = [",
         )
         with self.assertRaisesRegex(
-            ValueError,
-            "not valid TOML",
+                ValueError,
+                "not valid TOML",
         ):
             load_system_profile.load_system_profile(profile_path=profile_path)
 

@@ -64,7 +64,7 @@ class _ChangeLinksTestCase(unittest.TestCase):
             ),
         )
         compared_links = compare_links.compare_links(
-            actions=(action,),
+            actions=(action, ),
             paths=machine_paths.MachinePaths(
                 repo_dir=self.repo_dir,
                 links_root=self.repo_dir,

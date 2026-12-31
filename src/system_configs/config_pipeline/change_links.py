@@ -83,7 +83,11 @@ def make_link(
     else:
         link_cmd_parts = ["ln", "-s"]
     _run_file_cmd(
-        cmd_parts=[*link_cmd_parts, str(compared_link.source_path), str(target_path)],
+        cmd_parts=[
+            *link_cmd_parts,
+            str(compared_link.source_path),
+            str(target_path),
+        ],
         requires_sudo=compared_link.requires_sudo,
     )
 
@@ -143,7 +147,11 @@ def remove_link(
         )
     if backup_exists and target_is_free:
         _run_file_cmd(
-            cmd_parts=["mv", str(recorded_link.backup_path), str(target_path)],
+            cmd_parts=[
+                "mv",
+                str(recorded_link.backup_path),
+                str(target_path),
+            ],
             requires_sudo=recorded_link.requires_sudo,
         )
     elif not target_is_free:

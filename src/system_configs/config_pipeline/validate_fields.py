@@ -42,7 +42,9 @@ def ensure_known_keys(
     if unknown_keys_were_found:
         joined_unknown_keys = ", ".join(f"`{_key}`" for _key in unknown_keys)
         joined_known_keys = ", ".join(f"`{_key}`" for _key in known_keys)
-        raise ValueError(f"`{param_name}` keys must be from {{{joined_known_keys}}}; got {joined_unknown_keys}.")
+        raise ValueError(
+            f"`{param_name}` keys must be from {{{joined_known_keys}}}; got {joined_unknown_keys}.",
+        )
 
 
 ##
@@ -108,13 +110,10 @@ def as_tables(
     """Return a raw value as a tuple of tables; raise if it is not a list of them."""
     if not isinstance(value, list):
         raise TypeError(f"`{param_name}` must be a list of tables; got `{type(value).__name__}`.")
-    return tuple(
-        as_table(
-            _item,
-            param_name=param_name,
-        )
-        for _item in cast(list[object], value)
-    )
+    return tuple(as_table(
+        _item,
+        param_name=param_name,
+    ) for _item in cast(list[object], value))
 
 
 def as_texts(
@@ -129,7 +128,12 @@ def as_texts(
     items_are_text = all(isinstance(_item, str) for _item in items)
     if not items_are_text:
         raise TypeError(f"`{param_name}` must contain only strings.")
-    return tuple(cast(list[str], items))
+    return tuple(
+        cast(
+            list[str],
+            items,
+        ),
+    )
 
 
 def as_enum_member(

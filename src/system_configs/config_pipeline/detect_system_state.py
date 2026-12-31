@@ -81,7 +81,7 @@ def _get_platform_tags(
 ) -> tuple[str, ...]:
     """Return the operating system, and any known distribution that this one is or is based on."""
     if system_name == "Darwin":
-        return ("macos",)
+        return ("macos", )
     elif system_name != "Linux":
         return ()
     if os_release is None:

@@ -101,9 +101,8 @@ def _get_target_state(
             source_path=source_path,
             target_path=target_path,
         )
-    target_is_outdated = target_path.is_symlink() and (
-        (not target_path.exists()) or target_path.resolve().is_relative_to(links_root.resolve())
-    )
+    target_is_outdated = target_path.is_symlink(
+    ) and ((not target_path.exists()) or target_path.resolve().is_relative_to(links_root.resolve()))
     if target_is_in_place:
         return TargetState.IN_PLACE
     elif target_is_outdated:
@@ -164,7 +163,9 @@ def find_link_problems(
             )
         nearest_folder = next(_parent for _parent in target_path.parents if os.path.lexists(_parent))
         if not nearest_folder.is_dir():
-            problems.append(f"target is in something that is not a folder: {nearest_folder}; got {target_path}.")
+            problems.append(
+                f"target is in something that is not a folder: {nearest_folder}; got {target_path}.",
+            )
         other_clone_dir = _find_other_clone(
             compared_link=compared_link,
             links_root=paths.links_root,
@@ -186,9 +187,7 @@ def _find_other_clone(
 ) -> Path | None:
     """Return the folder of the other clone that a target leads into, if it leads to the same source there."""
     target_path = compared_link.target_path
-    target_leads_elsewhere = target_path.is_symlink() and (
-        compared_link.target_state is TargetState.OCCUPIED
-    )
+    target_leads_elsewhere = target_path.is_symlink() and (compared_link.target_state is TargetState.OCCUPIED)
     if not target_leads_elsewhere:
         return None
     source_parts = compared_link.source_path.relative_to(links_root).parts

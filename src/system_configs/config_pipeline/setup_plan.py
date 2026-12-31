@@ -82,7 +82,7 @@ class PlannedAction:
             raise ValueError(f"`config_name` must be set for an action of kind `{self.kind.value}`.")
         self._ensure_detail_matches_kind(
             detail=self.install,
-            kinds=(ActionKind.INSTALL,),
+            kinds=(ActionKind.INSTALL, ),
             param_name="install",
         )
         self._ensure_detail_matches_kind(
@@ -92,12 +92,12 @@ class PlannedAction:
         )
         self._ensure_detail_matches_kind(
             detail=self.generated_file,
-            kinds=(ActionKind.GENERATE,),
+            kinds=(ActionKind.GENERATE, ),
             param_name="generated_file",
         )
         self._ensure_detail_matches_kind(
             detail=self.setup_step,
-            kinds=(ActionKind.SETUP_STEP,),
+            kinds=(ActionKind.SETUP_STEP, ),
             param_name="setup_step",
         )
 
