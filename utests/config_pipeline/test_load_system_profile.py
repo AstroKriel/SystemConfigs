@@ -82,10 +82,7 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             test_case=self,
             profile_text='tools = "tmux"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`tools` must be a list",
-        ):
+        with self.assertRaisesRegex(ValueError, "`tools` must be a list"):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_non_string_item_raises(
@@ -95,10 +92,7 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             test_case=self,
             profile_text="tools = [1, 2]\n",
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`tools` must contain only strings",
-        ):
+        with self.assertRaisesRegex(ValueError, "`tools` must contain only strings"):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
     def test_invalid_toml_raises(
@@ -108,10 +102,7 @@ class TestLoadSystemProfile_Errors(unittest.TestCase):
             test_case=self,
             profile_text="tools = [",
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "not valid TOML",
-        ):
+        with self.assertRaisesRegex(ValueError, "not valid TOML"):
             load_system_profile.load_system_profile(profile_path=profile_path)
 
 

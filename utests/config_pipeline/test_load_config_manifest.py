@@ -51,10 +51,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             test_case=self,
             manifest_text=None,
         )
-        with self.assertRaisesRegex(
-            FileNotFoundError,
-            "file not found",
-        ):
+        with self.assertRaisesRegex(FileNotFoundError, "file not found"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_smallest_manifest_loads(
@@ -65,14 +62,8 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             manifest_text=TMUX_MANIFEST,
         )
         manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
-        self.assertEqual(
-            manifest.name,
-            "Tmux",
-        )
-        self.assertEqual(
-            len(manifest.install_options),
-            1,
-        )
+        self.assertEqual(manifest.name, "Tmux")
+        self.assertEqual(len(manifest.install_options), 1)
 
     def test_blank_name_raises(
         self,
@@ -81,10 +72,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             test_case=self,
             manifest_text='name = "  "\n[[install]]\npackage = "x"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`name` must not be empty",
-        ):
+        with self.assertRaisesRegex(ValueError, "`name` must not be empty"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_no_install_raises(
@@ -94,10 +82,7 @@ class TestLoadConfigManifest_Required(unittest.TestCase):
             test_case=self,
             manifest_text='name = "Tmux"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            r"at least one `\[\[install\]\]`",
-        ):
+        with self.assertRaisesRegex(ValueError, r"at least one `\[\[install\]\]`"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
@@ -110,10 +95,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\n[[install]]\nwhen = { package_manager = "brew" }\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "must set `package`",
-        ):
+        with self.assertRaisesRegex(ValueError, "must set `package`"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_config_only_forbids_package(
@@ -123,10 +105,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\n[[install]]\nkind = "config-only"\npackage = "x"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "must not set `package`",
-        ):
+        with self.assertRaisesRegex(ValueError, "must not set `package`"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_config_only_without_package_parses(
@@ -137,10 +116,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             manifest_text='name = "X"\n[[install]]\nkind = "config-only"\n',
         )
         manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
-        self.assertEqual(
-            manifest.install_options[0].kind,
-            config_manifest.InstallKind.CONFIG_ONLY,
-        )
+        self.assertEqual(manifest.install_options[0].kind, config_manifest.InstallKind.CONFIG_ONLY)
 
     def test_unknown_kind_raises(
         self,
@@ -149,10 +125,7 @@ class TestLoadConfigManifest_Install(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\n[[install]]\nkind = "brew-cask"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`install.kind` must be one of",
-        ):
+        with self.assertRaisesRegex(ValueError, "`install.kind` must be one of"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
@@ -166,10 +139,7 @@ class TestLoadConfigManifest_When(unittest.TestCase):
             manifest_text=
             'name = "X"\n[[install]]\nwhen = { platform_tag = "macos", arch = "arm64" }\npackage = "x"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`when` keys must be from",
-        ):
+        with self.assertRaisesRegex(ValueError, "`when` keys must be from"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_allowed_when_keys_parse(
@@ -199,10 +169,7 @@ class TestLoadConfigManifest_Link(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`link.target` is required",
-        ):
+        with self.assertRaisesRegex(ValueError, "`link.target` is required"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_bad_link_mode_raises(
@@ -213,10 +180,7 @@ class TestLoadConfigManifest_Link(unittest.TestCase):
             manifest_text=
             'name = "X"\n[[install]]\nkind = "config-only"\n[[link]]\nsource = "f"\ntarget = "~/.f"\nmode = "hardlink"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`link.mode` must be one of",
-        ):
+        with self.assertRaisesRegex(ValueError, "`link.mode` must be one of"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_valid_link_parses(
@@ -249,10 +213,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             'name = "Conky"\ndependencies = ["lua", "zathura"]\n[[install]]\npackage = "conky"\n',
         )
         manifest = load_config_manifest.load_config_manifest(manifest_path=manifest_path)
-        self.assertEqual(
-            manifest.dependencies,
-            ("lua", "zathura"),
-        )
+        self.assertEqual(manifest.dependencies, ("lua", "zathura"))
 
     def test_mixed_dependency_types_raise(
         self,
@@ -261,10 +222,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\ndependencies = ["lua", 1]\n[[install]]\npackage = "x"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`dependencies` must contain only strings",
-        ):
+        with self.assertRaisesRegex(ValueError, "`dependencies` must contain only strings"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_alternatives_must_be_string(
@@ -274,10 +232,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X"\nalternatives = 3\n[[install]]\npackage = "x"\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`alternatives` must be a string",
-        ):
+        with self.assertRaisesRegex(ValueError, "`alternatives` must be a string"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_invalid_toml_raises(
@@ -287,10 +242,7 @@ class TestLoadConfigManifest_Relations(unittest.TestCase):
             test_case=self,
             manifest_text='name = "X\n[[install]]\n',
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "not valid TOML",
-        ):
+        with self.assertRaisesRegex(ValueError, "not valid TOML"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
@@ -308,10 +260,7 @@ target = "/etc/tmux"
 mode = "link"
 """,
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "requires_sudo",
-        ):
+        with self.assertRaisesRegex(ValueError, "requires_sudo"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_misspelt_key_raises(
@@ -327,10 +276,7 @@ mode = "link"
 require_sudo = true
 """,
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`require_sudo`",
-        ):
+        with self.assertRaisesRegex(ValueError, "`require_sudo`"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 
@@ -362,10 +308,7 @@ arguments = { group = "input" }
 kind = "join-group"
 """,
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "must set exactly `group`",
-        ):
+        with self.assertRaisesRegex(ValueError, "must set exactly `group`"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
     def test_fix_must_say_when_to_delete_it(
@@ -378,10 +321,7 @@ kind = "join-group"
 problem = "Tmux crashes."
 """,
         )
-        with self.assertRaisesRegex(
-            ValueError,
-            "`fix.delete_when` is required",
-        ):
+        with self.assertRaisesRegex(ValueError, "`fix.delete_when` is required"):
             load_config_manifest.load_config_manifest(manifest_path=manifest_path)
 
 

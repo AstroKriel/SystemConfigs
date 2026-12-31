@@ -73,27 +73,12 @@ def _create_manifest(
         known_keys=MANIFEST_KEYS,
         param_name="manifest",
     )
-    raw_install_options = validate_fields.as_tables(
-        raw_manifest.get("install", []),
-        param_name="install",
-    )
-    raw_links = validate_fields.as_tables(
-        raw_manifest.get("link", []),
-        param_name="link",
-    )
-    raw_generated_files = validate_fields.as_tables(
-        raw_manifest.get("generate", []),
-        param_name="generate",
-    )
-    raw_setup_steps = validate_fields.as_tables(
-        raw_manifest.get("setup_step", []),
-        param_name="setup_step",
-    )
+    raw_install_options = validate_fields.as_tables(raw_manifest.get("install", []), param_name="install")
+    raw_links = validate_fields.as_tables(raw_manifest.get("link", []), param_name="link")
+    raw_generated_files = validate_fields.as_tables(raw_manifest.get("generate", []), param_name="generate")
+    raw_setup_steps = validate_fields.as_tables(raw_manifest.get("setup_step", []), param_name="setup_step")
     return config_manifest.ConfigManifest(
-        name=validate_fields.as_text(
-            raw_manifest.get("name"),
-            param_name="name",
-        ),
+        name=validate_fields.as_text(raw_manifest.get("name"), param_name="name"),
         install_options=tuple(
             _create_install_option(raw_install_option=_raw_install_option)
             for _raw_install_option in raw_install_options
@@ -156,14 +141,8 @@ def _create_link(
         param_name="link",
     )
     return config_manifest.ConfigLink(
-        source_path=validate_fields.as_text(
-            raw_link.get("source"),
-            param_name="link.source",
-        ),
-        target_path=validate_fields.as_text(
-            raw_link.get("target"),
-            param_name="link.target",
-        ),
+        source_path=validate_fields.as_text(raw_link.get("source"), param_name="link.source"),
+        target_path=validate_fields.as_text(raw_link.get("target"), param_name="link.target"),
         mode=validate_fields.as_enum_member(
             raw_link.get("mode"),
             enum_type=config_manifest.LinkMode,
@@ -187,14 +166,8 @@ def _create_generated_file(
         param_name="generate",
     )
     return config_manifest.GeneratedFile(
-        source_path=validate_fields.as_text(
-            raw_generated_file.get("source"),
-            param_name="generate.source",
-        ),
-        output_path=validate_fields.as_text(
-            raw_generated_file.get("output"),
-            param_name="generate.output",
-        ),
+        source_path=validate_fields.as_text(raw_generated_file.get("source"), param_name="generate.source"),
+        output_path=validate_fields.as_text(raw_generated_file.get("output"), param_name="generate.output"),
     )
 
 
@@ -219,10 +192,7 @@ def _create_setup_step(
         ),
         arguments={
             _argument_name:
-            validate_fields.as_text(
-                _raw_argument,
-                param_name=f"setup_step.arguments.{_argument_name}",
-            )
+            validate_fields.as_text(_raw_argument, param_name=f"setup_step.arguments.{_argument_name}")
             for _argument_name, _raw_argument in raw_arguments.items()
         },
         when=_create_when(raw_when=raw_setup_step.get("when")),
@@ -235,24 +205,15 @@ def _create_fix(
 ) -> config_manifest.Fix | None:
     if raw_fix is None:
         return None
-    fix_table = validate_fields.as_table(
-        raw_fix,
-        param_name="fix",
-    )
+    fix_table = validate_fields.as_table(raw_fix, param_name="fix")
     validate_fields.ensure_known_keys(
         fix_table,
         known_keys=FIX_KEYS,
         param_name="fix",
     )
     return config_manifest.Fix(
-        problem=validate_fields.as_text(
-            fix_table.get("problem"),
-            param_name="fix.problem",
-        ),
-        delete_when=validate_fields.as_text(
-            fix_table.get("delete_when"),
-            param_name="fix.delete_when",
-        ),
+        problem=validate_fields.as_text(fix_table.get("problem"), param_name="fix.problem"),
+        delete_when=validate_fields.as_text(fix_table.get("delete_when"), param_name="fix.delete_when"),
     )
 
 
@@ -262,10 +223,7 @@ def _create_when(
 ) -> config_manifest.When | None:
     if raw_when is None:
         return None
-    when_table = validate_fields.as_table(
-        raw_when,
-        param_name="when",
-    )
+    when_table = validate_fields.as_table(raw_when, param_name="when")
     validate_fields.ensure_known_keys(
         when_table,
         known_keys=WHEN_KEYS,
@@ -289,10 +247,7 @@ def _create_detect(
 ) -> config_manifest.Detect | None:
     if raw_detect is None:
         return None
-    detect_table = validate_fields.as_table(
-        raw_detect,
-        param_name="detect",
-    )
+    detect_table = validate_fields.as_table(raw_detect, param_name="detect")
     validate_fields.ensure_known_keys(
         detect_table,
         known_keys=DETECT_KEYS,
@@ -302,20 +257,14 @@ def _create_detect(
     if isinstance(raw_command, str):
         commands = (raw_command, )
     else:
-        commands = validate_fields.as_texts(
-            raw_command,
-            param_name="detect.command",
-        )
+        commands = validate_fields.as_texts(raw_command, param_name="detect.command")
     return config_manifest.Detect(
         commands=commands,
         macos_app=validate_fields.as_optional_text(
             detect_table.get("macos_app"),
             param_name="detect.macos_app",
         ),
-        file=validate_fields.as_optional_text(
-            detect_table.get("file"),
-            param_name="detect.file",
-        ),
+        file=validate_fields.as_optional_text(detect_table.get("file"), param_name="detect.file"),
     )
 
 

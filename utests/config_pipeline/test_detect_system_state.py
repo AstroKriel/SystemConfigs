@@ -185,11 +185,7 @@ class TestDetectSystemState_InstalledPackages(unittest.TestCase):
         for package_manager, output in output_by_package_manager.items():
             with (
                 self.subTest(package_manager=package_manager),
-                mock.patch.object(
-                    detect_system_state,
-                    "_query_packages",
-                    return_value=output,
-                ),
+                mock.patch.object(detect_system_state, "_query_packages", return_value=output),
             ):
                 installed_packages = detect_system_state._find_installed_packages(
                     packages=("lua", "xdotool"),

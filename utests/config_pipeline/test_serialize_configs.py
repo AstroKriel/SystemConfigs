@@ -89,10 +89,7 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
         restored = serialize_configs.load_inventory(
             text=serialize_configs.dump_inventory(inventory=inventory),
         )
-        self.assertEqual(
-            restored,
-            inventory,
-        )
+        self.assertEqual(restored, inventory)
 
     def test_selected_configs_round_trips(
         self,
@@ -108,10 +105,7 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
         restored = serialize_configs.load_selected_configs(
             text=serialize_configs.dump_selected_configs(selected_configs=selected_configs),
         )
-        self.assertEqual(
-            restored,
-            selected_configs,
-        )
+        self.assertEqual(restored, selected_configs)
 
     def test_configs_to_unlink_round_trip(
         self,
@@ -127,10 +121,7 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
         restored = serialize_configs.load_selected_configs(
             text=serialize_configs.dump_selected_configs(selected_configs=selected_configs),
         )
-        self.assertEqual(
-            restored,
-            selected_configs,
-        )
+        self.assertEqual(restored, selected_configs)
 
     def test_inventory_dump_has_no_configs_to_unlink(
         self,
@@ -139,10 +130,7 @@ class TestSerializeConfigs_RoundTrip(unittest.TestCase):
             test_case=self,
             manifest_texts={"tmux": TMUX},
         )
-        self.assertNotIn(
-            "_configs_to_unlink",
-            serialize_configs.dump_inventory(inventory=inventory),
-        )
+        self.assertNotIn("_configs_to_unlink", serialize_configs.dump_inventory(inventory=inventory))
 
 
 class TestSerializeConfigs_Format(unittest.TestCase):
@@ -154,10 +142,7 @@ class TestSerializeConfigs_Format(unittest.TestCase):
             test_case=self,
             manifest_texts={"tmux": MINIMAL},
         )
-        self.assertEqual(
-            serialize_configs.dump_inventory(inventory=inventory),
-            EXPECTED_DUMP,
-        )
+        self.assertEqual(serialize_configs.dump_inventory(inventory=inventory), EXPECTED_DUMP)
 
     def test_dump_is_stable(
         self,
@@ -185,10 +170,7 @@ class TestSerializeConfigs_Format(unittest.TestCase):
             },
         )
         text = serialize_configs.dump_inventory(inventory=inventory)
-        self.assertLess(
-            text.index('"conky"'),
-            text.index('"tmux"'),
-        )
+        self.assertLess(text.index('"conky"'), text.index('"tmux"'))
 
 
 ##

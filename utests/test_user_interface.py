@@ -322,10 +322,7 @@ class TestUserInterface_Installs(unittest.TestCase):
         self,
     ) -> None:
         machine = self._make_machine()
-        result = machine.run(
-            "apply",
-            answer="y\n",
-        )
+        result = machine.run("apply", answer="y\n")
         self.assertEqual(result.returncode, 0, result.stdout)
         *install_calls, login_shell_call = machine.get_sudo_calls()
         self.assertEqual(
@@ -345,10 +342,7 @@ class TestUserInterface_Installs(unittest.TestCase):
     ) -> None:
         machine = self._make_machine()
         machine.missing_configs = ()
-        machine.run(
-            "apply",
-            answer="y\n",
-        )
+        machine.run("apply", answer="y\n")
         num_sudo_calls = len(machine.get_sudo_calls())
         output = machine.run_and_check("apply")
         self.assertIn("everything was already in place", output)
@@ -359,10 +353,7 @@ class TestUserInterface_Installs(unittest.TestCase):
     ) -> None:
         machine = self._make_machine(failing_package="tester")
         machine.missing_configs = ()
-        result = machine.run(
-            "apply",
-            answer="y\n",
-        )
+        result = machine.run("apply", answer="y\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("these setup steps are still not done: `set-login-shell zsh` of `zsh`.", result.stdout)
         self.assertEqual(machine.get_links(), _load_home_links(profile_name="ubuntu-mint"))
@@ -381,10 +372,7 @@ class TestUserInterface_Installs(unittest.TestCase):
         self,
     ) -> None:
         machine = self._make_machine()
-        machine.run(
-            "apply",
-            answer="n\n",
-        )
+        machine.run("apply", answer="n\n")
         self.assertEqual(machine.get_sudo_calls(), [])
         self.assertEqual(machine.get_files(), {})
 
@@ -401,10 +389,7 @@ class TestUserInterface_Installs(unittest.TestCase):
         self,
     ) -> None:
         machine = self._make_machine(failing_package="zsh")
-        result = machine.run(
-            "apply",
-            answer="y\n",
-        )
+        result = machine.run("apply", answer="y\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(
             "these could not be installed, so what needs them was not linked: `zsh`.",
@@ -418,10 +403,7 @@ class TestUserInterface_Installs(unittest.TestCase):
     ) -> None:
         machine = self._make_machine()
         (machine.home_dir / ".config").write_text("not a folder")
-        result = machine.run(
-            "apply",
-            answer="y\n",
-        )
+        result = machine.run("apply", answer="y\n")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(machine.get_sudo_calls(), [])
 

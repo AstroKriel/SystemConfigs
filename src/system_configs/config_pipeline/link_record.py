@@ -102,10 +102,7 @@ def save_link_record(
         parents=True,
         exist_ok=True,
     )
-    sorted_links = sorted(
-        link_record.links,
-        key=lambda _link: _link.target_path,
-    )
+    sorted_links = sorted(link_record.links, key=lambda _link: _link.target_path)
     raw_record = {"links": [dataclasses.asdict(_link) for _link in sorted_links]}
     new_record_path = record_path.with_name(f"{record_path.name}.new")
     new_record_path.write_text(json.dumps(raw_record, indent=2) + "\n")
