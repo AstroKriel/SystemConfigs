@@ -54,10 +54,7 @@ def discover_configs(
     problems_were_found = len(problems) > 0
     if problems_were_found:
         raise config_problems.ConfigProblemsError(problems=tuple(problems))
-    sorted_configs = sorted(
-        configs,
-        key=lambda _config: _config.config_name,
-    )
+    sorted_configs = sorted(configs, key=lambda _config: _config.config_name)
     return config_inventory.ConfigInventory(configs=tuple(sorted_configs))
 
 

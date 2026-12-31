@@ -36,18 +36,12 @@ class TestPackageManagers_Candidates(unittest.TestCase):
     def test_unknown_platform_contributes_nothing(
         self,
     ) -> None:
-        self.assertEqual(
-            package_managers.get_candidate_package_managers(platform_tags=("hpc", )),
-            (),
-        )
+        self.assertEqual(package_managers.get_candidate_package_managers(platform_tags=("hpc", )), ())
 
     def test_no_platform_tags_returns_empty(
         self,
     ) -> None:
-        self.assertEqual(
-            package_managers.get_candidate_package_managers(platform_tags=()),
-            (),
-        )
+        self.assertEqual(package_managers.get_candidate_package_managers(platform_tags=()), ())
 
 
 ##

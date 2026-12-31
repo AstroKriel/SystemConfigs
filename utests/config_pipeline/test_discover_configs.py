@@ -87,10 +87,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
             },
         )
         inventory = discover_configs.discover_configs(configs_root=configs_root)
-        self.assertEqual(
-            inventory.config_names,
-            ("conky", "tmux"),
-        )
+        self.assertEqual(inventory.config_names, ("conky", "tmux"))
 
     def test_manifests_are_found_at_any_depth_and_beside_loose_files(
         self,
@@ -117,10 +114,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
             },
         )
         inventory = discover_configs.discover_configs(configs_root=configs_root)
-        self.assertEqual(
-            list(inventory.config_names),
-            sorted(inventory.config_names),
-        )
+        self.assertEqual(list(inventory.config_names), sorted(inventory.config_names))
 
     def test_unknown_dependency_is_kept(
         self,
@@ -134,10 +128,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
             },
         )
         inventory = discover_configs.discover_configs(configs_root=configs_root)
-        self.assertEqual(
-            inventory["conky"].manifest.dependencies,
-            ("lua", ),
-        )
+        self.assertEqual(inventory["conky"].manifest.dependencies, ("lua", ))
 
     def test_same_folders_give_the_same_inventory(
         self,
@@ -155,10 +146,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
         )
         first = discover_configs.discover_configs(configs_root=configs_root)
         second = discover_configs.discover_configs(configs_root=configs_root)
-        self.assertEqual(
-            first,
-            second,
-        )
+        self.assertEqual(first, second)
 
 
 class TestDiscoverConfigs_Problems(unittest.TestCase):
@@ -213,10 +201,7 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
         )
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
             discover_configs.discover_configs(configs_root=configs_root)
-        self.assertEqual(
-            len(caught.exception.problems),
-            2,
-        )
+        self.assertEqual(len(caught.exception.problems), 2)
 
     def test_missing_source_is_a_problem(
         self,

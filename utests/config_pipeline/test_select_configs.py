@@ -90,10 +90,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(tools=("tmux", )),
         )
-        self.assertEqual(
-            selected_configs.config_names,
-            ("tmux", ),
-        )
+        self.assertEqual(selected_configs.config_names, ("tmux", ))
 
     def test_dependencies_add_configs_but_not_packages(
         self,
@@ -109,10 +106,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(extras=("conky", )),
         )
-        self.assertEqual(
-            selected_configs.config_names,
-            ("conky", "zathura"),
-        )
+        self.assertEqual(selected_configs.config_names, ("conky", "zathura"))
 
     def test_dependencies_stay_on_the_manifest(
         self,
@@ -128,10 +122,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(extras=("conky", )),
         )
-        self.assertEqual(
-            selected_configs["conky"].manifest.dependencies,
-            ("lua", "zathura"),
-        )
+        self.assertEqual(selected_configs["conky"].manifest.dependencies, ("lua", "zathura"))
 
     def test_one_alternative_is_allowed(
         self,
@@ -147,10 +138,7 @@ class TestSelectConfigs_Membership(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(shell="shell-zsh"),
         )
-        self.assertEqual(
-            selected_configs.config_names,
-            ("shell-zsh", ),
-        )
+        self.assertEqual(selected_configs.config_names, ("shell-zsh", ))
 
 
 class TestSelectConfigs_Alternatives(unittest.TestCase):
@@ -169,14 +157,8 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(shell="shell-zsh"),
         )
-        self.assertEqual(
-            selected_configs.configs_to_unlink,
-            ("shell-bash", ),
-        )
-        self.assertNotIn(
-            "shell-bash",
-            selected_configs.config_names,
-        )
+        self.assertEqual(selected_configs.configs_to_unlink, ("shell-bash", ))
+        self.assertNotIn("shell-bash", selected_configs.config_names)
 
     def test_nothing_is_unlinked_without_alternatives(
         self,
@@ -189,10 +171,7 @@ class TestSelectConfigs_Alternatives(unittest.TestCase):
             inventory=inventory,
             profile=system_profile.SystemProfile(tools=("tmux", )),
         )
-        self.assertEqual(
-            selected_configs.configs_to_unlink,
-            (),
-        )
+        self.assertEqual(selected_configs.configs_to_unlink, ())
 
 
 class TestSelectConfigs_Repeatable(unittest.TestCase):
@@ -216,10 +195,7 @@ class TestSelectConfigs_Repeatable(unittest.TestCase):
             inventory=inventory,
             profile=profile,
         )
-        self.assertEqual(
-            first_selection,
-            second_selection,
-        )
+        self.assertEqual(first_selection, second_selection)
 
     def test_selecting_a_selection_changes_nothing(
         self,
@@ -240,10 +216,7 @@ class TestSelectConfigs_Repeatable(unittest.TestCase):
             inventory=selected_inventory,
             profile=system_profile.SystemProfile(extras=first_selection.config_names),
         )
-        self.assertEqual(
-            first_selection.configs,
-            second_selection.configs,
-        )
+        self.assertEqual(first_selection.configs, second_selection.configs)
 
 
 class TestSelectConfigs_TodaysProfiles(unittest.TestCase):
@@ -284,10 +257,7 @@ class TestSelectConfigs_Problems(unittest.TestCase):
                 inventory=inventory,
                 profile=system_profile.SystemProfile(tools=("nope", )),
             )
-        self.assertEqual(
-            caught.exception.problems,
-            ("configs in the profile were not found: `nope`.", ),
-        )
+        self.assertEqual(caught.exception.problems, ("configs in the profile were not found: `nope`.", ))
 
     def test_two_alternatives_are_a_problem(
         self,

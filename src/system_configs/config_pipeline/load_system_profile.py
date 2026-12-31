@@ -37,26 +37,11 @@ def _create_profile(
     raw_profile: dict[str, object],
 ) -> system_profile.SystemProfile:
     return system_profile.SystemProfile(
-        platform_tags=validate_fields.as_texts(
-            raw_profile.get("platforms", []),
-            param_name="platforms",
-        ),
-        shell=validate_fields.as_optional_text(
-            raw_profile.get("shell"),
-            param_name="shell",
-        ),
-        tools=validate_fields.as_texts(
-            raw_profile.get("tools", []),
-            param_name="tools",
-        ),
-        editors=validate_fields.as_texts(
-            raw_profile.get("editors", []),
-            param_name="editors",
-        ),
-        extras=validate_fields.as_texts(
-            raw_profile.get("extras", []),
-            param_name="extras",
-        ),
+        platform_tags=validate_fields.as_texts(raw_profile.get("platforms", []), param_name="platforms"),
+        shell=validate_fields.as_optional_text(raw_profile.get("shell"), param_name="shell"),
+        tools=validate_fields.as_texts(raw_profile.get("tools", []), param_name="tools"),
+        editors=validate_fields.as_texts(raw_profile.get("editors", []), param_name="editors"),
+        extras=validate_fields.as_texts(raw_profile.get("extras", []), param_name="extras"),
         set_login_shell=validate_fields.as_bool(
             raw_profile.get("set_login_shell", True),
             param_name="set_login_shell",

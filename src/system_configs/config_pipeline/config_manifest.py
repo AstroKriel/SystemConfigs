@@ -142,14 +142,8 @@ class ConfigLink:
     def __post_init__(
         self,
     ) -> None:
-        validate_fields.ensure_non_empty_text(
-            self.source_path,
-            param_name="link.source",
-        )
-        validate_fields.ensure_non_empty_text(
-            self.target_path,
-            param_name="link.target",
-        )
+        validate_fields.ensure_non_empty_text(self.source_path, param_name="link.source")
+        validate_fields.ensure_non_empty_text(self.target_path, param_name="link.target")
         target_is_in_home = self.target_path.startswith("~/")
         if target_is_in_home == self.requires_sudo:
             raise ValueError(
@@ -171,14 +165,8 @@ class GeneratedFile:
     def __post_init__(
         self,
     ) -> None:
-        validate_fields.ensure_non_empty_text(
-            self.source_path,
-            param_name="generate.source",
-        )
-        validate_fields.ensure_non_empty_text(
-            self.output_path,
-            param_name="generate.output",
-        )
+        validate_fields.ensure_non_empty_text(self.source_path, param_name="generate.source")
+        validate_fields.ensure_non_empty_text(self.output_path, param_name="generate.output")
 
 
 @dataclass(frozen=True)
@@ -208,14 +196,8 @@ class Fix:
     def __post_init__(
         self,
     ) -> None:
-        validate_fields.ensure_non_empty_text(
-            self.problem,
-            param_name="fix.problem",
-        )
-        validate_fields.ensure_non_empty_text(
-            self.delete_when,
-            param_name="fix.delete_when",
-        )
+        validate_fields.ensure_non_empty_text(self.problem, param_name="fix.problem")
+        validate_fields.ensure_non_empty_text(self.delete_when, param_name="fix.delete_when")
 
 
 @dataclass(frozen=True)
@@ -251,10 +233,7 @@ class ConfigManifest:
     def __post_init__(
         self,
     ) -> None:
-        validate_fields.ensure_non_empty_text(
-            self.name,
-            param_name="name",
-        )
+        validate_fields.ensure_non_empty_text(self.name, param_name="name")
         num_install_options = len(self.install_options)
         if num_install_options == 0:
             raise ValueError("at least one `[[install]]` is required.")

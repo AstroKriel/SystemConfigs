@@ -858,10 +858,7 @@ def unlink(
     if (config_name not in inventory) and (not links_were_made):
         raise ValueError(f"config not found: `{config_name}`; `{TOOL_NAME} list-configs` shows every config.")
     if not links_were_made:
-        manage_log.log_outcome(
-            "this config is not linked",
-            status=manage_log.OutcomeStatus.SKIPPED,
-        )
+        manage_log.log_outcome("this config is not linked", status=manage_log.OutcomeStatus.SKIPPED)
         return
     links_removed = [
         change_links.remove_link(

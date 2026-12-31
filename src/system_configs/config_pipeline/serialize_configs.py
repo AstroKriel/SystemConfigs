@@ -196,10 +196,7 @@ def load_selected_configs(
 ) -> config_inventory.SelectedConfigs:
     """Rebuild selected configs from the output of `dump_selected_configs`."""
     document = _load_document(text=text)
-    configs_to_unlink = validate_fields.as_texts(
-        document.pop(UNLINK_KEY, []),
-        param_name=UNLINK_KEY,
-    )
+    configs_to_unlink = validate_fields.as_texts(document.pop(UNLINK_KEY, []), param_name=UNLINK_KEY)
     return config_inventory.SelectedConfigs(
         configs=_configs_from_document(document=document),
         configs_to_unlink=tuple(sorted(configs_to_unlink)),
@@ -210,10 +207,7 @@ def _load_document(
     *,
     text: str,
 ) -> dict[str, object]:
-    return validate_fields.as_table(
-        cast(object, json.loads(text)),
-        param_name="document",
-    )
+    return validate_fields.as_table(cast(object, json.loads(text)), param_name="document")
 
 
 def _configs_from_document(
@@ -222,10 +216,7 @@ def _configs_from_document(
 ) -> tuple[config_inventory.Config, ...]:
     configs: list[config_inventory.Config] = []
     for config_name, raw_manifest in sorted(document.items()):
-        manifest_table = validate_fields.as_table(
-            raw_manifest,
-            param_name=config_name,
-        )
+        manifest_table = validate_fields.as_table(raw_manifest, param_name=config_name)
         config = config_inventory.Config(
             config_name=config_name,
             config_dir=cast(str, manifest_table["config_dir"]),
@@ -239,22 +230,10 @@ def _manifest_from_table(
     *,
     table: dict[str, object],
 ) -> config_manifest.ConfigManifest:
-    install_option_tables = validate_fields.as_tables(
-        table["install_options"],
-        param_name="install_options",
-    )
-    link_tables = validate_fields.as_tables(
-        table["links"],
-        param_name="links",
-    )
-    generated_file_tables = validate_fields.as_tables(
-        table["generated_files"],
-        param_name="generated_files",
-    )
-    setup_step_tables = validate_fields.as_tables(
-        table["setup_steps"],
-        param_name="setup_steps",
-    )
+    install_option_tables = validate_fields.as_tables(table["install_options"], param_name="install_options")
+    link_tables = validate_fields.as_tables(table["links"], param_name="links")
+    generated_file_tables = validate_fields.as_tables(table["generated_files"], param_name="generated_files")
+    setup_step_tables = validate_fields.as_tables(table["setup_steps"], param_name="setup_steps")
     return config_manifest.ConfigManifest(
         name=cast(str, table["name"]),
         detect=_detect_from_table(table=cast("dict[str, object] | None", table["detect"])),

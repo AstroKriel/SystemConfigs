@@ -250,12 +250,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     include_all = cast(bool, args.all)
-    requested_tool_keys = tuple(
-        cast(
-            list[str],
-            args.which,
-        ),
-    )
+    requested_tool_keys = tuple(cast(list[str], args.which))
     dry_run = cast(bool, args.dry_run)
     check_only = cast(bool, args.check_only)
     if include_all and requested_tool_keys:

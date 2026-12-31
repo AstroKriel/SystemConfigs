@@ -62,14 +62,8 @@ def parse_jsonc(
     jsonc_text: str,
 ) -> object:
     """Return the content of JSON that may have comments and trailing commas."""
-    json_text = _COMMENT_PATTERN.sub(
-        _keep_string,
-        jsonc_text,
-    )
-    json_text = _TRAILING_COMMA_PATTERN.sub(
-        _keep_string,
-        json_text,
-    )
+    json_text = _COMMENT_PATTERN.sub(_keep_string, jsonc_text)
+    json_text = _TRAILING_COMMA_PATTERN.sub(_keep_string, json_text)
     return cast(object, json.loads(json_text))
 
 

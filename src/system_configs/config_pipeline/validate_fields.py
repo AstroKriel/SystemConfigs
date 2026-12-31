@@ -74,10 +74,7 @@ def as_optional_text(
     """Return a raw value as a string, or `None` when it is not set."""
     if value is None:
         return None
-    return as_text(
-        value,
-        param_name=param_name,
-    )
+    return as_text(value, param_name=param_name)
 
 
 def as_bool(
@@ -110,10 +107,7 @@ def as_tables(
     """Return a raw value as a tuple of tables; raise if it is not a list of them."""
     if not isinstance(value, list):
         raise TypeError(f"`{param_name}` must be a list of tables; got `{type(value).__name__}`.")
-    return tuple(as_table(
-        _item,
-        param_name=param_name,
-    ) for _item in cast(list[object], value))
+    return tuple(as_table(_item, param_name=param_name) for _item in cast(list[object], value))
 
 
 def as_texts(

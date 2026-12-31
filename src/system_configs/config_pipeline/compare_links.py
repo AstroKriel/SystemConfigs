@@ -128,11 +128,7 @@ def check_is_copy(
     both_are_files = target_path.is_file() and source_path.is_file()
     if target_path.is_symlink() or (not both_are_files):
         return False
-    return filecmp.cmp(
-        source_path,
-        target_path,
-        shallow=False,
-    )
+    return filecmp.cmp(source_path, target_path, shallow=False)
 
 
 ##

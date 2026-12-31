@@ -119,12 +119,7 @@ def merge_config_modules(
                 if not isinstance(dict_content, dict):
                     LOG_MESSAGE(f"Skipping. Expected object config in: {module}")
                     return None
-                merged_dict.update(
-                    cast(
-                        dict[str, object],
-                        dict_content,
-                    ),
-                )
+                merged_dict.update(cast(dict[str, object], dict_content))
         return merged_dict
     ## `list` mode: each module is a JSON array; entries are concatenated in sort order
     elif output_mode == "list":
@@ -137,12 +132,7 @@ def merge_config_modules(
                 if not isinstance(list_content, list):
                     LOG_MESSAGE(f"Skipping. Expected list config in: {module}")
                     return None
-                merged_list.extend(
-                    cast(
-                        list[object],
-                        list_content,
-                    ),
-                )
+                merged_list.extend(cast(list[object], list_content))
         return merged_list
     else:
         LOG_MESSAGE(f"Error: Unsupported output mode `{output_mode}`")
@@ -371,12 +361,7 @@ def main() -> None:
     )
     args = parser.parse_args()
     include_all = cast(bool, args.all)
-    requested_editor_keys = tuple(
-        cast(
-            list[str],
-            args.which,
-        ),
-    )
+    requested_editor_keys = tuple(cast(list[str], args.which))
     dry_run = cast(bool, args.dry_run)
     if include_all and requested_editor_keys:
         parser.error("`--all` cannot be combined with `--which`")
