@@ -2,9 +2,9 @@
 
 from pathlib import Path
 from scripts.setup._extras.config import (
-    ExtraConfig,
     SYSTEM_DIR,
     WORKAROUNDS_DIR,
+    ExtraConfig,
 )
 
 EXTRAS: dict[str, ExtraConfig] = {

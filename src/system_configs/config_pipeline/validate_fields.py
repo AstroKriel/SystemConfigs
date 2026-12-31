@@ -128,12 +128,7 @@ def as_texts(
     items_are_text = all(isinstance(_item, str) for _item in items)
     if not items_are_text:
         raise TypeError(f"`{param_name}` must contain only strings.")
-    return tuple(
-        cast(
-            list[str],
-            items,
-        ),
-    )
+    return tuple(cast(list[str], items))
 
 
 def as_enum_member(

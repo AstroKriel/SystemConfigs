@@ -8,9 +8,11 @@
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import load_toml_file
-from system_configs.config_pipeline import validate_fields
+from system_configs.config_pipeline import (
+    config_manifest,
+    load_toml_file,
+    validate_fields,
+)
 
 ##
 ## === CONSTANTS

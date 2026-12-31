@@ -8,8 +8,7 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import discover_configs
-from system_configs.config_pipeline import find_unowned_files
+from system_configs.config_pipeline import discover_configs, find_unowned_files
 from utests.config_pipeline import make_configs
 
 ##

@@ -8,10 +8,12 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import choose_install_option
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    choose_install_option,
+    config_manifest,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === FIXTURES

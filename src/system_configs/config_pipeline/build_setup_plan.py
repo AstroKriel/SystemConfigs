@@ -8,16 +8,18 @@
 from dataclasses import dataclass
 
 ## local
-from system_configs.config_pipeline import choose_install_option
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import order_configs
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    choose_install_option,
+    config_inventory,
+    config_manifest,
+    config_problems,
+    detect_system_state,
+    order_configs,
+    package_managers,
+    setup_plan,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === CONSTANTS

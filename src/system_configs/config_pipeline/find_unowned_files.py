@@ -8,8 +8,7 @@
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
+from system_configs.config_pipeline import config_inventory, config_manifest
 
 ##
 ## === CONSTANTS

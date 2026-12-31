@@ -13,8 +13,7 @@ from enum import Enum
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import machine_paths, setup_plan
 
 ##
 ## === DATA TYPES

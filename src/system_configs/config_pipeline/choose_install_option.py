@@ -5,10 +5,12 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    config_manifest,
+    package_managers,
+    system_profile,
+    system_state,
+)
 
 ##
 ## === CHOOSE

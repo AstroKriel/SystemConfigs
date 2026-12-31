@@ -15,8 +15,7 @@ from scripts.setup import editors as setup_editors
 from scripts.setup import extras as setup_extras
 from scripts.setup import shell as setup_shell
 from scripts.setup import tools as setup_tools
-from system_configs import load_profiles
-from system_configs import log_messages
+from system_configs import load_profiles, log_messages
 
 ##
 ## === SCRIPT CONFIG
@@ -123,9 +122,7 @@ def main() -> None:
     remove_symlinks = cast(bool, args.remove_symlinks)
     check_profile = cast(bool, args.check_profile)
     log_messages.configure_logger(write_to_file=not (dry_run or check_profile))
-    profile = load_profiles.load_profile(
-        required=not remove_symlinks,
-    )
+    profile = load_profiles.load_profile(required=not remove_symlinks)
     if check_profile:
         if profile is None:
             parser.error("`this-system.toml` is required for `--check-profile`")
@@ -134,9 +131,7 @@ def main() -> None:
         return
     ## no `this-system.toml` means remove all known links
     if remove_symlinks:
-        setup_shell.remove_symlinks(
-            dry_run=dry_run,
-        )
+        setup_shell.remove_symlinks(dry_run=dry_run)
         setup_tools.remove_symlinks(
             dry_run=dry_run,
             tool_keys=profile.tools if profile is not None else None,

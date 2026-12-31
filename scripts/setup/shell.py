@@ -14,9 +14,12 @@ from pathlib import Path
 from typing import cast
 
 ## local
-from system_configs import load_profiles
-from system_configs import log_messages, apply_shell_actions
-from system_configs import project_dirs
+from system_configs import (
+    apply_shell_actions,
+    load_profiles,
+    log_messages,
+    project_dirs,
+)
 
 ##
 ## === SHELL REGISTRY
@@ -179,9 +182,7 @@ def run(
 
 def main() -> None:
     ## parse user inputs
-    parser = argparse.ArgumentParser(
-        description="Symlink shell configuration files.",
-    )
+    parser = argparse.ArgumentParser(description="Symlink shell configuration files.")
     parser.add_argument(
         "--dry-run",
         action="store_true",

@@ -8,9 +8,11 @@
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import load_toml_file
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import validate_fields
+from system_configs.config_pipeline import (
+    load_toml_file,
+    system_profile,
+    validate_fields,
+)
 
 ##
 ## === LOAD

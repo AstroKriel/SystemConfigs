@@ -12,11 +12,13 @@ from pathlib import Path
 from unittest import mock
 
 ## local
-from system_configs.config_pipeline import change_links
-from system_configs.config_pipeline import compare_links
-from system_configs.config_pipeline import link_record
-from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import (
+    change_links,
+    compare_links,
+    link_record,
+    machine_paths,
+    setup_plan,
+)
 from utests.config_pipeline import make_configs
 
 ##

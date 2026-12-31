@@ -10,9 +10,11 @@ import unittest
 from pathlib import Path
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import discover_configs
+from system_configs.config_pipeline import (
+    config_manifest,
+    config_problems,
+    discover_configs,
+)
 from utests.config_pipeline import make_configs
 
 ##
@@ -84,9 +86,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
                 },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             inventory.config_names,
             ("conky", "tmux"),
@@ -116,9 +116,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
                 },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             list(inventory.config_names),
             sorted(inventory.config_names),
@@ -135,9 +133,7 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
                 },
             },
         )
-        inventory = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        inventory = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             inventory["conky"].manifest.dependencies,
             ("lua", ),
@@ -157,12 +153,8 @@ class TestDiscoverConfigs_Inventory(unittest.TestCase):
                 },
             },
         )
-        first = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
-        second = discover_configs.discover_configs(
-            configs_root=configs_root,
-        )
+        first = discover_configs.discover_configs(configs_root=configs_root)
+        second = discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             first,
             second,
@@ -186,9 +178,7 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
             },
         )
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+            discover_configs.discover_configs(configs_root=configs_root)
         problem, = caught.exception.problems
         self.assertIn("config name is used more than once: `fd`", problem)
 
@@ -205,9 +195,7 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
             },
         )
         with self.assertRaises(config_problems.ConfigProblemsError):
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+            discover_configs.discover_configs(configs_root=configs_root)
 
     def test_every_problem_is_reported_at_once(
         self,
@@ -224,9 +212,7 @@ class TestDiscoverConfigs_Problems(unittest.TestCase):
             },
         )
         with self.assertRaises(config_problems.ConfigProblemsError) as caught:
-            discover_configs.discover_configs(
-                configs_root=configs_root,
-            )
+            discover_configs.discover_configs(configs_root=configs_root)
         self.assertEqual(
             len(caught.exception.problems),
             2,

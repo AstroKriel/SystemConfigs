@@ -8,9 +8,11 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import install_packages
-from system_configs.config_pipeline import package_managers
+from system_configs.config_pipeline import (
+    config_inventory,
+    install_packages,
+    package_managers,
+)
 from utests.config_pipeline import make_configs
 
 ##

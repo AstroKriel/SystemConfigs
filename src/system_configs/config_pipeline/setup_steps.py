@@ -15,14 +15,15 @@ from pathlib import Path
 from typing import TypeAlias
 
 ## third-party
-from huginn import manage_log
-from huginn import manage_shell
+from huginn import manage_log, manage_shell
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_manifest,
+    machine_paths,
+    setup_plan,
+)
 
 ##
 ## === CONSTANTS

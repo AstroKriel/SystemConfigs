@@ -8,10 +8,12 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_problems,
+    select_configs,
+    system_profile,
+)
 from utests.config_pipeline import make_configs
 
 ##
@@ -258,10 +260,7 @@ class TestSelectConfigs_TodaysProfiles(unittest.TestCase):
         )
         for extra, config_name in (
             ("hpc/pbs.sh", "system/hpc"),
-            (
-                "workarounds/fix/pbs.sh",
-                "workarounds/fix",
-            ),
+            ("workarounds/fix/pbs.sh", "workarounds/fix"),
         ):
             with self.subTest(extra=extra):
                 selected_configs = select_configs.select_configs(

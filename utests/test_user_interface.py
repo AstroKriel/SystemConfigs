@@ -279,12 +279,7 @@ class TestUserInterface_Apply(unittest.TestCase):
         link_text = '[[link]]\nsource = "zsh_prompt"\ntarget = "~/.zsh_prompt"\nmode   = "link"\n'
         manifest_text = manifest_path.read_text()
         self.assertIn(link_text, manifest_text)
-        manifest_path.write_text(
-            manifest_text.replace(
-                link_text,
-                "",
-            ),
-        )
+        manifest_path.write_text(manifest_text.replace(link_text, ""))
         (manifest_path.parent / "zsh_prompt").unlink()
         machine.run_and_check("apply", "--links-only")
         self.assertFalse(os.path.lexists(target_path))

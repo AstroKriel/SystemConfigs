@@ -5,9 +5,11 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_problems,
+    system_profile,
+)
 
 ##
 ## === SELECT
@@ -74,12 +76,7 @@ def _get_profile_names(
     profile_names = {*profile.tools, *profile.editors}
     for extra in profile.extras:
         extra_path = _get_extra_path(extra=extra)
-        profile_names.add(
-            names_by_linked_path.get(
-                extra_path,
-                extra,
-            ),
-        )
+        profile_names.add(names_by_linked_path.get(extra_path, extra))
     if profile.shell is not None:
         profile_names.add(profile.shell)
     return tuple(sorted(profile_names))

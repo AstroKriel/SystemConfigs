@@ -5,8 +5,7 @@
 ##
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
+from system_configs.config_pipeline import config_inventory, config_problems
 
 ##
 ## === ORDER

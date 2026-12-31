@@ -10,8 +10,7 @@ import unittest
 from unittest import mock
 
 ## local
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import detect_system_state, system_state
 from utests.config_pipeline import make_configs
 
 ##
@@ -185,12 +184,12 @@ class TestDetectSystemState_InstalledPackages(unittest.TestCase):
         }
         for package_manager, output in output_by_package_manager.items():
             with (
-                    self.subTest(package_manager=package_manager),
-                    mock.patch.object(
-                        detect_system_state,
-                        "_query_packages",
-                        return_value=output,
-                    ),
+                self.subTest(package_manager=package_manager),
+                mock.patch.object(
+                    detect_system_state,
+                    "_query_packages",
+                    return_value=output,
+                ),
             ):
                 installed_packages = detect_system_state._find_installed_packages(
                     packages=("lua", "xdotool"),

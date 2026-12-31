@@ -156,8 +156,8 @@ def create_symlink(
         )
         return
     if _already_linked_correctly(
-            target_path=target_path,
-            source_path=source_path,
+        target_path=target_path,
+        source_path=source_path,
     ):
         logger_fn(
             log_messages.format_dry_run(
@@ -188,8 +188,8 @@ def create_symlink(
         )
         return
     if not _types_match(
-            source_path=source_path,
-            target_path=target_path,
+        source_path=source_path,
+        target_path=target_path,
     ):
         logger_fn(
             f"Skipping due to a type mismatch. {target_path} is {_get_path_type(target_path)}, "

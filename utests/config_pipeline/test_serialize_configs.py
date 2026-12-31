@@ -8,8 +8,7 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import serialize_configs
+from system_configs.config_pipeline import config_inventory, serialize_configs
 from utests.config_pipeline import make_configs
 
 ##

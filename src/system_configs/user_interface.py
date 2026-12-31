@@ -12,29 +12,33 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ## third-party
-from huginn import cmd_args
-from huginn import manage_cli
-from huginn import manage_log
-from huginn import manage_shell
+from huginn import (
+    cmd_args,
+    manage_cli,
+    manage_log,
+    manage_shell,
+)
 
 ## local
 from system_configs import project_dirs
-from system_configs.config_pipeline import build_setup_plan
-from system_configs.config_pipeline import change_links
-from system_configs.config_pipeline import compare_links
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import discover_configs
-from system_configs.config_pipeline import generated_files
-from system_configs.config_pipeline import install_packages
-from system_configs.config_pipeline import link_record
-from system_configs.config_pipeline import load_system_profile
-from system_configs.config_pipeline import machine_paths
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import setup_steps
-from system_configs.config_pipeline import system_profile
+from system_configs.config_pipeline import (
+    build_setup_plan,
+    change_links,
+    compare_links,
+    config_inventory,
+    config_problems,
+    detect_system_state,
+    discover_configs,
+    generated_files,
+    install_packages,
+    link_record,
+    load_system_profile,
+    machine_paths,
+    select_configs,
+    setup_plan,
+    setup_steps,
+    system_profile,
+)
 
 ##
 ## === CONSTANTS

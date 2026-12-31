@@ -40,12 +40,12 @@ def _find_paths(
     real_home_dir: Path,
 ) -> machine_paths.MachinePaths:
     with (
-            mock.patch.dict(os.environ, {"HOME": str(home_dir)}),
-            mock.patch.object(
-                pwd,
-                "getpwuid",
-                return_value=SimpleNamespace(pw_dir=str(real_home_dir)),
-            ),
+        mock.patch.dict(os.environ, {"HOME": str(home_dir)}),
+        mock.patch.object(
+            pwd,
+            "getpwuid",
+            return_value=SimpleNamespace(pw_dir=str(real_home_dir)),
+        ),
     ):
         return machine_paths.find_machine_paths(repo_dir=repo_dir)
 

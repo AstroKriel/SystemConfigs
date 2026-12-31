@@ -11,13 +11,15 @@ from pathlib import Path
 
 ## local
 from system_configs import project_dirs
-from system_configs.config_pipeline import build_setup_plan
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import detect_system_state
-from system_configs.config_pipeline import discover_configs
-from system_configs.config_pipeline import load_system_profile
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import setup_plan
+from system_configs.config_pipeline import (
+    build_setup_plan,
+    config_problems,
+    detect_system_state,
+    discover_configs,
+    load_system_profile,
+    select_configs,
+    setup_plan,
+)
 
 ##
 ## === HELPERS
@@ -29,9 +31,7 @@ def show_setup_plan(
     profile_path: Path,
 ) -> None:
     profile = load_system_profile.load_system_profile(profile_path=profile_path)
-    inventory = discover_configs.discover_configs(
-        configs_root=project_dirs.SOURCES.root / "configs",
-    )
+    inventory = discover_configs.discover_configs(configs_root=project_dirs.SOURCES.root / "configs")
     selected_configs = select_configs.select_configs(
         inventory=inventory,
         profile=profile,

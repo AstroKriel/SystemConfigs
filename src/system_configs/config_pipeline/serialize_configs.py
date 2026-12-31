@@ -12,9 +12,11 @@ from enum import Enum
 from typing import cast
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import validate_fields
+from system_configs.config_pipeline import (
+    config_inventory,
+    config_manifest,
+    validate_fields,
+)
 
 ##
 ## === CONSTANTS
@@ -255,36 +257,16 @@ def _manifest_from_table(
     )
     return config_manifest.ConfigManifest(
         name=cast(str, table["name"]),
-        detect=_detect_from_table(
-            table=cast(
-                "dict[str, object] | None",
-                table["detect"],
-            ),
-        ),
+        detect=_detect_from_table(table=cast("dict[str, object] | None", table["detect"])),
         install_options=tuple(_install_option_from_table(table=_table) for _table in install_option_tables),
         links=tuple(_link_from_table(table=_table) for _table in link_tables),
         alternatives=cast("str | None", table["alternatives"]),
-        dependencies=tuple(
-            cast(
-                list[str],
-                table["dependencies"],
-            ),
-        ),
+        dependencies=tuple(cast(list[str], table["dependencies"])),
         generated_files=tuple(
-            config_manifest.GeneratedFile(
-                **cast(
-                    dict[str, str],
-                    _table,
-                ),
-            ) for _table in generated_file_tables
+            config_manifest.GeneratedFile(**cast(dict[str, str], _table)) for _table in generated_file_tables
         ),
         setup_steps=tuple(_setup_step_from_table(table=_table) for _table in setup_step_tables),
-        fix=_fix_from_table(
-            table=cast(
-                "dict[str, str] | None",
-                table["fix"],
-            ),
-        ),
+        fix=_fix_from_table(table=cast("dict[str, str] | None", table["fix"])),
     )
 
 
@@ -295,12 +277,7 @@ def _setup_step_from_table(
     return config_manifest.SetupStep(
         kind=config_manifest.SetupStepKind(table["kind"]),
         arguments=cast(dict[str, str], table["arguments"]),
-        when=_when_from_table(
-            table=cast(
-                "dict[str, str | None] | None",
-                table["when"],
-            ),
-        ),
+        when=_when_from_table(table=cast("dict[str, str | None] | None", table["when"])),
     )
 
 
@@ -320,12 +297,7 @@ def _detect_from_table(
     if table is None:
         return None
     return config_manifest.Detect(
-        commands=tuple(
-            cast(
-                list[str],
-                table["commands"],
-            ),
-        ),
+        commands=tuple(cast(list[str], table["commands"])),
         macos_app=cast("str | None", table["macos_app"]),
         file=cast("str | None", table["file"]),
     )
@@ -341,12 +313,7 @@ def _install_option_from_table(
     else:
         kind = config_manifest.InstallKind(raw_kind)
     return config_manifest.InstallOption(
-        when=_when_from_table(
-            table=cast(
-                "dict[str, str | None] | None",
-                table["when"],
-            ),
-        ),
+        when=_when_from_table(table=cast("dict[str, str | None] | None", table["when"])),
         kind=kind,
         package=cast("str | None", table["package"]),
     )
@@ -361,12 +328,7 @@ def _link_from_table(
         target_path=cast(str, table["target_path"]),
         mode=config_manifest.LinkMode(table["mode"]),
         requires_sudo=cast(bool, table["requires_sudo"]),
-        when=_when_from_table(
-            table=cast(
-                "dict[str, str | None] | None",
-                table["when"],
-            ),
-        ),
+        when=_when_from_table(table=cast("dict[str, str | None] | None", table["when"])),
     )
 
 

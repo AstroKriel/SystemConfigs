@@ -8,12 +8,14 @@
 import unittest
 
 ## local
-from system_configs.config_pipeline import build_setup_plan
-from system_configs.config_pipeline import config_problems
-from system_configs.config_pipeline import select_configs
-from system_configs.config_pipeline import setup_plan
-from system_configs.config_pipeline import system_profile
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    build_setup_plan,
+    config_problems,
+    select_configs,
+    setup_plan,
+    system_profile,
+    system_state,
+)
 from utests.config_pipeline import make_configs
 
 ##

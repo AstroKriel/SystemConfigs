@@ -9,8 +9,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 ## local
-from system_configs.config_pipeline import config_manifest
-from system_configs.config_pipeline import package_managers
+from system_configs.config_pipeline import config_manifest, package_managers
 
 ##
 ## === DATA TYPES

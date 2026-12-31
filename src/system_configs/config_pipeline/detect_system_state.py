@@ -15,9 +15,11 @@ from pathlib import Path
 from huginn import manage_shell
 
 ## local
-from system_configs.config_pipeline import config_inventory
-from system_configs.config_pipeline import package_managers
-from system_configs.config_pipeline import system_state
+from system_configs.config_pipeline import (
+    config_inventory,
+    package_managers,
+    system_state,
+)
 
 ##
 ## === CONSTANTS
