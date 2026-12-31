@@ -110,6 +110,15 @@ return {
     end,
   },
 
+  { -- LaTeX: compile on save, list errors, and jump between the source and the pdf
+    "NvimTeX/vimtex",
+    version = "*",
+    lazy = false, -- it loads itself only for tex files, and a click in the pdf has to find it
+    init = function()
+      require("plugins.vimtex")
+    end,
+  },
+
   -- ----------------------------------------
   -- EDITING ENHANCEMENTS
   -- ----------------------------------------
