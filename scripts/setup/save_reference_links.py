@@ -29,7 +29,7 @@ PROFILE_NAMES: tuple[str, ...] = ("arch-x11", "macos", "remote-pbs", "remote-slu
 PROJECT_ITEMS: tuple[str, ...] = ("configs", "scripts", "src", "setup_routine.py")
 
 ## the setup scripts skip a config when its program is missing, so each one gets a stand-in.
-PROGRAM_NAMES: tuple[str, ...] = ("bash", "zsh", "tmux", "ghostty", "yazi", "nvim", "zed", "zeditor")
+PROGRAM_NAMES: tuple[str, ...] = ("bash", "zsh", "git", "tmux", "ghostty", "yazi", "nvim", "zed", "zeditor")
 COMMAND_LOG_NAME = "commands.log"
 
 ## messages from the setup scripts that mean a link was left out.

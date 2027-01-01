@@ -1,0 +1,20 @@
+name = "Git"
+
+[detect]
+command = "git"
+
+[[install]]
+when = { package_manager = "brew" }
+package = "git"
+[[install]]
+when = { package_manager = "pacman" }
+package = "git"
+[[install]]
+when = { package_manager = "apt" }
+package = "git"
+
+# The whole config folder links to ~/.config/git. Git also reads ~/.gitconfig, which wins where both set a value.
+[[link]]
+source = "."
+target = "~/.config/git"
+mode   = "link"
