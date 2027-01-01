@@ -41,12 +41,6 @@ class ToolConfig:
 
 
 TOOLS: dict[str, ToolConfig] = {
-    "git":
-    ToolConfig(
-        name="Git",
-        source_dir=TOOLS_DIR / "git",
-        target_dir=CONFIG_DIR / "git",
-    ),
     "tmux":
     ToolConfig(
         name="Tmux",
