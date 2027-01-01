@@ -25,7 +25,11 @@ check_output_has() {
     fi
 }
 
-ln -s "config-profiles/${PROFILE_NAME}.toml" this-system.toml
+## the packages that a profile lists are too many to install here, so one small package stands in for them.
+sed '/^\[packages\]/,$d' "config-profiles/${PROFILE_NAME}.toml" > this-system.toml
+if [[ "${PROFILE_NAME}" == "arch-x11" ]]; then
+    printf '[packages]\npacman = ["tree"]\n' >> this-system.toml
+fi
 echo "mine" > "${HOME}/.zshrc"
 
 echo "== a dry run changes nothing"
@@ -48,6 +52,10 @@ echo "${output}"
 check_output_has "links to make = 0"
 check_output_has "packages to install = 0"
 check_output_has "setup steps to run = 0"
+if [[ "${PROFILE_NAME}" == "arch-x11" ]]; then
+    tree --version
+    check_output_has "installed but not registered"
+fi
 
 echo "== the programs start with their configs"
 zsh -i -c 'echo "zsh started"' < /dev/null

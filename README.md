@@ -109,12 +109,13 @@ extras = ["arch-x11/touchpad-workspace-gestures.conf"]
 | `tools` | Tool configs to apply |
 | `extras` | Optional files or scripts under `configs/extras/` |
 | `set_login_shell` | Whether setup should call `chsh` for the selected shell |
+| `packages` | Packages to have on this machine that no config needs, by package manager |
 
 ---
 
 ## Install Applications
 
-`apply` installs what is missing for the selected profile: the program of each config, and the packages it depends on. It lists the exact commands and asks before it runs them, then links the configs.
+`apply` installs what is missing for the selected profile: the program of each config, the packages it depends on, and the packages that the profile lists itself. It lists the exact commands and asks before it runs them, then links the configs.
 
 ```bash
 uv run system-configs apply
@@ -126,7 +127,14 @@ See what it would do without changing anything:
 uv run system-configs check
 ```
 
-Each config names its packages in its `_manifest.toml`. When a config starts to need another package, add it to `dependencies` there and run `apply`, instead of installing it by hand.
+To keep a package, register it, then run `apply`:
+
+| What needs the package | Where to register it |
+|---|---|
+| a config | `dependencies` in its `_manifest.toml` |
+| nothing in this repo, such as a browser | `[packages]` in the profile, under its package manager |
+
+A package that is installed by hand and never registered is not on the next machine. On Arch, `check` lists these for a profile that has `[packages]`. Look through them before reinstalling a machine.
 
 > **Note:** Nothing is installed on HPC machines. A missing package manager is reported, with how to install it.
 

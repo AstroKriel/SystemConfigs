@@ -50,3 +50,60 @@ extras = [
   "workarounds/arch-x11/xfce-session.service",
   "workarounds/arch-x11/autorandr-override.conf",
 ]
+
+# what this machine should have that no config above needs. `check` shows what else is installed.
+[packages]
+pacman = [
+  # the base system, as in the install notes
+  "base", "base-devel", "linux", "linux-firmware", "amd-ucode", "btrfs-progs", "efibootmgr", "grub",
+  "sudo", "git", "vim", "man-db", "man-pages", "reflector", "pacman-contrib", "snap-pac", "snapper",
+  "fwupd", "power-profiles-daemon", "fprintd",
+  # network, bluetooth and printing
+  "networkmanager", "network-manager-applet", "networkmanager-openconnect", "bluez-utils",
+  "blueman", "cups", "cups-filters", "nss-mdns", "system-config-printer",
+  # sound
+  "alsa-utils", "sof-firmware", "pipewire-alsa", "pipewire-jack", "pipewire-pulse", "wireplumber",
+  "pavucontrol", "playerctl",
+  # the desktop: everything in the groups `xfce4` and `xfce4-goodies`, then what goes around it
+  "exo", "garcon", "mousepad", "ristretto", "thunar", "thunar-archive-plugin",
+  "thunar-media-tags-plugin", "thunar-volman", "tumbler", "xfce4-appfinder", "xfce4-battery-plugin",
+  "xfce4-clipman-plugin", "xfce4-cpufreq-plugin", "xfce4-cpugraph-plugin", "xfce4-dict",
+  "xfce4-diskperf-plugin", "xfce4-eyes-plugin", "xfce4-fsguard-plugin", "xfce4-genmon-plugin",
+  "xfce4-mailwatch-plugin", "xfce4-mount-plugin", "xfce4-mpc-plugin", "xfce4-netload-plugin",
+  "xfce4-notes-plugin", "xfce4-notifyd", "xfce4-panel", "xfce4-places-plugin",
+  "xfce4-power-manager", "xfce4-pulseaudio-plugin", "xfce4-screensaver", "xfce4-screenshooter",
+  "xfce4-sensors-plugin", "xfce4-session", "xfce4-settings", "xfce4-smartbookmark-plugin",
+  "xfce4-systemload-plugin", "xfce4-taskmanager", "xfce4-terminal", "xfce4-time-out-plugin",
+  "xfce4-timer-plugin", "xfce4-verve-plugin", "xfce4-wavelan-plugin", "xfce4-weather-plugin",
+  "xfce4-whiskermenu-plugin", "xfce4-xkb-plugin", "xfdesktop", "xfwm4", "lightdm-gtk-greeter",
+  "xorg-xinit", "xorg-xev", "xscreensaver", "xdg-user-dirs", "gvfs", "seahorse",
+  "gnome-disk-utility", "noto-fonts-emoji",
+  # the terminal and the tools used in it
+  "fzf", "github-cli", "glow", "rsync", "subversion", "wget", "uv", "xclip",
+  "ttf-jetbrains-mono-nerd",
+  # npm and unzip let neovim install its language servers; ffmpeg and graphviz are used by my own tools
+  "npm", "unzip", "ffmpeg", "graphviz",
+  # latex: everything in the group `texlive`, then the editor
+  "texlive-basic", "texlive-bibtexextra", "texlive-binextra", "texlive-context",
+  "texlive-fontsextra", "texlive-fontsrecommended", "texlive-fontutils", "texlive-formatsextra",
+  "texlive-games", "texlive-humanities", "texlive-latex", "texlive-latexextra",
+  "texlive-latexrecommended", "texlive-luatex", "texlive-mathscience", "texlive-metapost",
+  "texlive-music", "texlive-pictures", "texlive-plaingeneric", "texlive-pstricks",
+  "texlive-publishers", "texlive-xetex", "texstudio",
+  # apps
+  "atril", "guvcview", "inkscape", "libreoffice-fresh", "ollama", "pdfarranger",
+  "proton-vpn-gtk-app", "qalculate-gtk", "thunderbird", "vivaldi",
+  # libreoffice plays video in slides through these
+  "gst-libav", "gst-plugins-base", "gst-plugins-good",
+  # vlc comes without support for common formats
+  "vlc", "vlc-plugin-ass", "vlc-plugin-dca", "vlc-plugin-ffmpeg", "vlc-plugin-freetype",
+  "vlc-plugin-matroska", "vlc-plugin-mpeg2", "vlc-plugin-notify",
+]
+aur = [
+  # the program that installs the rest of these
+  "paru",
+  # terminal and science
+  "tmux-mem-cpu-load", "visit-bin",
+  # apps
+  "onlyoffice-bin", "textext", "zen-browser-bin", "zennotes-bin",
+]

@@ -10,6 +10,7 @@ from pathlib import Path
 ## local
 from system_configs.config_pipeline import (
     load_toml_file,
+    package_managers,
     system_profile,
     validate_fields,
 )
@@ -27,7 +28,7 @@ def load_system_profile(
     raw_profile = load_toml_file.load_toml_file(file_path=profile_path)
     try:
         profile = _create_profile(raw_profile=raw_profile)
-    except TypeError as error:
+    except (TypeError, ValueError) as error:
         raise ValueError(f"profile error: {profile_path}: {error}") from error
     return profile
 
@@ -58,7 +59,21 @@ def _create_profile(
             raw_profile.get("exclude_package_managers", []),
             param_name="exclude_package_managers",
         ),
+        packages=_create_packages(raw_packages=raw_profile.get("packages")),
     )
+
+
+def _create_packages(
+    *,
+    raw_packages: object,
+) -> dict[package_managers.PackageManager, tuple[str, ...]] | None:
+    if raw_packages is None:
+        return None
+    packages_table = validate_fields.as_table(raw_packages, param_name="packages")
+    return {
+        _package_manager: validate_fields.as_texts(_raw_names, param_name=f"packages.{_package_manager}")
+        for _package_manager, _raw_names in packages_table.items()
+    }
 
 
 ## } MODULE

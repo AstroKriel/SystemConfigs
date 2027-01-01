@@ -194,6 +194,41 @@ class TestDetectSystemState_InstalledPackages(unittest.TestCase):
                 self.assertEqual(installed_packages, ("lua", ))
 
 
+class TestDetectSystemState_ChosenPackages(unittest.TestCase):
+
+    def test_packages_are_split_by_where_they_come_from(
+        self,
+    ) -> None:
+        output_by_option = {
+            "-Qqen": "lua\nxdotool\n",
+            "-Qqem": "foo-bin\n",
+        }
+
+        def query_packages(
+            *,
+            cmd_parts: list[str],
+        ) -> str:
+            return output_by_option[cmd_parts[-1]]
+
+        with mock.patch.object(detect_system_state, "_query_packages", side_effect=query_packages):
+            chosen_packages = detect_system_state._find_chosen_packages(
+                present_package_managers=("pacman", "aur"),
+            )
+        self.assertEqual(
+            chosen_packages,
+            {
+                "pacman": ("lua", "xdotool"),
+                "aur": ("foo-bin", ),
+            },
+        )
+
+    def test_nothing_is_known_without_pacman(
+        self,
+    ) -> None:
+        chosen_packages = detect_system_state._find_chosen_packages(present_package_managers=("brew", ))
+        self.assertEqual(chosen_packages, {})
+
+
 class TestDetectSystemState_ThisMachine(unittest.TestCase):
 
     def test_runs_on_any_machine(

@@ -42,7 +42,7 @@ if login_shell_path:
         pw_name="tester",
         pw_shell=pathlib.Path(login_shell_path).read_text().strip(),
     )
-detect_system_state.detect_system_state = lambda *, configs: system_state.SystemState(
+detect_system_state.detect_system_state = lambda *, configs, profile: system_state.SystemState(
     platform_tags=platform_tags,
     package_managers=("apt",),
     installed_configs=tuple(config.config_name for config in configs if config.config_name not in missing_configs),

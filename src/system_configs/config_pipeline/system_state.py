@@ -5,7 +5,7 @@
 ##
 
 ## stdlib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 ##
 ## === DATA TYPES
@@ -31,13 +31,18 @@ class SystemState:
 
     - `installed_packages`:
         The packages that are already on the machine, out of those that a config depends on without
-        there being a config for them.
+        there being a config for them, or that the profile lists.
+
+    - `chosen_packages`:
+        The packages that were asked for by name, not pulled in by another one, by package manager.
+        Only known on Arch.
     """
 
     platform_tags: tuple[str, ...]
     package_managers: tuple[str, ...]
     installed_configs: tuple[str, ...] = ()
     installed_packages: tuple[str, ...] = ()
+    chosen_packages: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 ## } MODULE
