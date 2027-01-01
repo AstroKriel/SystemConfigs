@@ -1,5 +1,9 @@
 name = "Neovim"
-dependencies = ["tree-sitter-cli"] # compiles the treesitter parsers
+dependencies = [
+  "fd",              # lists the files for the file search
+  "ripgrep",         # searches text in files
+  "tree-sitter-cli", # compiles the treesitter parsers
+]
 
 [detect]
 command = "nvim"
