@@ -280,6 +280,127 @@ class TestBuildSetupPlan_Details(unittest.TestCase):
         self.assertEqual(plan.skipped_configs, ("tmux", ))
 
 
+class TestBuildSetupPlan_ListedPackages(unittest.TestCase):
+
+    def _build_plan_with_packages(
+        self,
+        *,
+        packages: dict[str, tuple[str, ...]],
+        platform_tags: tuple[str, ...] = (),
+        present: tuple[str, ...] = ("pacman", "aur"),
+        installed_packages: tuple[str, ...] = (),
+        links_only: bool = False,
+    ) -> setup_plan.SetupPlan:
+        return _build_plan(
+            test_case=self,
+            manifest_texts={"conky": CONKY_MANIFEST},
+            profile=system_profile.SystemProfile(
+                platform_tags=platform_tags,
+                extras=("conky", ),
+                packages=packages,
+            ),
+            present=present,
+            installed=("conky", ),
+            installed_packages=installed_packages,
+            links_only=links_only,
+        )
+
+    def test_missing_ones_are_installed_after_the_configs(
+        self,
+    ) -> None:
+        plan = self._build_plan_with_packages(
+            packages={
+                "pacman": ("gimp", "vlc"),
+                "aur": ("foo-bin", ),
+            },
+            installed_packages=("lua", "vlc"),
+        )
+        self.assertEqual(_summarise_plan(plan=plan), ["link conky", "install gimp", "install foo-bin"])
+        foo_install = plan.actions[-1].install
+        assert foo_install is not None
+        self.assertEqual(foo_install.package_manager, "aur")
+
+    def test_one_that_a_config_needs_is_installed_once(
+        self,
+    ) -> None:
+        plan = self._build_plan_with_packages(packages={"pacman": ("lua", )})
+        self.assertEqual(_summarise_plan(plan=plan), ["install lua", "link conky"])
+
+    def test_nothing_is_installed_on_hpc_or_with_links_only(
+        self,
+    ) -> None:
+        hpc_plan = self._build_plan_with_packages(
+            packages={"pacman": ("gimp", )},
+            platform_tags=("hpc", ),
+        )
+        links_plan = self._build_plan_with_packages(
+            packages={"pacman": ("gimp", )},
+            links_only=True,
+        )
+        self.assertEqual(_summarise_plan(plan=hpc_plan), ["link conky"])
+        self.assertEqual(_summarise_plan(plan=links_plan), ["link conky"])
+
+    def test_missing_package_manager_is_a_problem(
+        self,
+    ) -> None:
+        with self.assertRaises(config_problems.ConfigProblemsError) as caught:
+            self._build_plan_with_packages(
+                packages={"aur": ("foo-bin", )},
+                present=("pacman", ),
+                installed_packages=("lua", ),
+            )
+        problem, = caught.exception.problems
+        self.assertIn("package manager is not installed: `aur`", problem)
+        self.assertIn("needed by `foo-bin`.", problem)
+
+
+class TestBuildSetupPlan_UnlistedPackages(unittest.TestCase):
+
+    def _find_unlisted(
+        self,
+        *,
+        packages: dict[str, tuple[str, ...]] | None,
+    ) -> dict[str, tuple[str, ...]]:
+        profile = system_profile.SystemProfile(
+            extras=("conky", ),
+            packages=packages,
+        )
+        return build_setup_plan.find_unlisted_packages(
+            selected_configs=select_configs.select_configs(
+                inventory=make_configs.make_inventory(
+                    test_case=self,
+                    manifest_texts={"conky": CONKY_MANIFEST},
+                ),
+                profile=profile,
+            ),
+            state=system_state.SystemState(
+                platform_tags=("linux", "arch"),
+                package_managers=("pacman", ),
+                chosen_packages={
+                    "pacman": ("conky", "gimp", "lua", "vlc"),
+                    "aur": ("foo-bin", ),
+                },
+            ),
+            profile=profile,
+        )
+
+    def test_only_what_neither_the_profile_nor_a_config_names_is_reported(
+        self,
+    ) -> None:
+        unlisted_packages = self._find_unlisted(
+            packages={
+                "pacman": ("vlc", ),
+                "aur": ("foo-bin", ),
+            },
+        )
+        self.assertEqual(unlisted_packages, {"pacman": ("gimp", )})
+
+    def test_profile_without_a_list_reports_nothing(
+        self,
+    ) -> None:
+        self.assertEqual(self._find_unlisted(packages=None), {})
+
+
 class TestBuildSetupPlan_Problems(unittest.TestCase):
 
     def test_missing_package_manager_is_one_problem_that_says_how_to_get_it(

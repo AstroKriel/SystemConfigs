@@ -36,7 +36,10 @@ def show_setup_plan(
         inventory=inventory,
         profile=profile,
     )
-    state = detect_system_state.detect_system_state(configs=selected_configs.configs)
+    state = detect_system_state.detect_system_state(
+        configs=selected_configs.configs,
+        profile=profile,
+    )
     print(f"platform tags: {state.platform_tags}")
     print(f"package managers: {state.package_managers}")
     plan = build_setup_plan.build_setup_plan(

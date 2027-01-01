@@ -73,6 +73,45 @@ exclude_package_managers = ["dnf"]
         self.assertTrue(profile.set_login_shell)
 
 
+class TestLoadSystemProfile_Packages(unittest.TestCase):
+
+    def test_packages_are_kept_by_package_manager(
+        self,
+    ) -> None:
+        profile_path = _write_profile(
+            test_case=self,
+            profile_text='[packages]\npacman = ["lua", "xdotool"]\naur = ["foo-bin"]\n',
+        )
+        profile = load_system_profile.load_system_profile(profile_path=profile_path)
+        self.assertEqual(
+            profile.packages,
+            {
+                "pacman": ("lua", "xdotool"),
+                "aur": ("foo-bin", ),
+            },
+        )
+
+    def test_unknown_package_manager_raises(
+        self,
+    ) -> None:
+        profile_path = _write_profile(
+            test_case=self,
+            profile_text='[packages]\npacmann = ["lua"]\n',
+        )
+        with self.assertRaisesRegex(ValueError, "`packages` keys must be from .* got `pacmann`"):
+            load_system_profile.load_system_profile(profile_path=profile_path)
+
+    def test_excluded_package_manager_raises(
+        self,
+    ) -> None:
+        profile_path = _write_profile(
+            test_case=self,
+            profile_text='exclude_package_managers = ["aur"]\n[packages]\naur = ["foo-bin"]\n',
+        )
+        with self.assertRaisesRegex(ValueError, "`aur`, which the profile excludes"):
+            load_system_profile.load_system_profile(profile_path=profile_path)
+
+
 class TestLoadSystemProfile_Errors(unittest.TestCase):
 
     def test_non_list_field_raises(

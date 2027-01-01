@@ -5,6 +5,7 @@
 ##
 
 ## stdlib
+from collections.abc import Mapping
 from enum import Enum
 from typing import TypeVar, cast
 
@@ -31,7 +32,7 @@ def ensure_non_empty_text(
 
 
 def ensure_known_keys(
-    table: dict[str, object],
+    table: Mapping[str, object],
     *,
     known_keys: tuple[str, ...],
     param_name: str,

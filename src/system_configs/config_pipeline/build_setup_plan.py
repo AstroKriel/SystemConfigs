@@ -101,8 +101,13 @@ def build_setup_plan(
                 profile=profile,
             ),
         )
+        listed_installs = _plan_listed_packages(
+            state=state,
+            profile=profile,
+        )
     else:
         missing_packages_by_config = {}
+        listed_installs = ()
     dependencies_by_name = _get_dependencies(
         selected_configs=selected_configs,
         install_choices=install_choices,
@@ -120,6 +125,7 @@ def build_setup_plan(
         selected_configs=selected_configs,
         install_choices=install_choices,
         missing_packages_by_config=missing_packages_by_config,
+        listed_installs=listed_installs,
         state=state,
         profile=profile,
         links_only=links_only,
@@ -301,6 +307,49 @@ def _find_missing_packages(
     return missing_packages_by_config
 
 
+def _plan_listed_packages(
+    *,
+    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
+) -> tuple[setup_plan.PlannedInstall, ...]:
+    """Return an install for each package that the profile lists and this machine does not have."""
+    if profile.packages is None:
+        return ()
+    return tuple(
+        setup_plan.PlannedInstall(
+            package_manager=_package_manager,
+            package=_package,
+        )
+        for _package_manager, _packages in profile.packages.items()
+        for _package in _packages
+        if _package not in state.installed_packages
+    )
+
+
+def find_unlisted_packages(
+    *,
+    selected_configs: config_inventory.SelectedConfigs,
+    state: system_state.SystemState,
+    profile: system_profile.SystemProfile,
+) -> dict[package_managers.PackageManager, tuple[str, ...]]:
+    """Return the packages that were asked for by name, but that neither the profile nor a config names."""
+    if profile.packages is None:
+        return {}
+    known_packages = {_package for _packages in profile.packages.values() for _package in _packages}
+    for config in selected_configs.configs:
+        known_packages.update(config.manifest.dependencies)
+        known_packages.update(
+            _option.package for _option in config.manifest.install_options if _option.package is not None
+        )
+    unlisted_packages: dict[package_managers.PackageManager, tuple[str, ...]] = {}
+    for package_manager, chosen_packages in state.chosen_packages.items():
+        names = tuple(_package for _package in chosen_packages if _package not in known_packages)
+        names_were_found = len(names) > 0
+        if names_were_found:
+            unlisted_packages[package_manager] = names
+    return unlisted_packages
+
+
 def _get_main_package_manager(
     *,
     state: system_state.SystemState,
@@ -337,6 +386,11 @@ def _find_package_manager_problems(
             package_manager = choose_install_option.get_package_manager(install_option=install_option)
             if package_manager is not None:
                 needed_by.setdefault(package_manager, []).append(f"`{config_name}`")
+    for planned_install in _plan_listed_packages(
+        state=state,
+        profile=profile,
+    ):
+        needed_by.setdefault(planned_install.package_manager, []).append(f"`{planned_install.package}`")
     problems: list[str] = []
     main_package_manager = _get_main_package_manager(
         state=state,
@@ -372,6 +426,7 @@ def _plan_actions(
     selected_configs: config_inventory.SelectedConfigs,
     install_choices: _InstallChoices,
     missing_packages_by_config: dict[config_inventory.ConfigName, tuple[str, ...]],
+    listed_installs: tuple[setup_plan.PlannedInstall, ...],
     state: system_state.SystemState,
     profile: system_profile.SystemProfile,
     links_only: bool,
@@ -379,8 +434,9 @@ def _plan_actions(
     """
     Plan each config in turn: its plain packages, its own install, then its files, links and setup steps.
 
-    A package that several configs need is installed once, before the first of them. Alternatives
-    that the profile did not choose are unlinked at the end.
+    A package that several configs need is installed once, before the first of them. The packages that
+    only the profile lists come after every config. Alternatives that the profile did not choose are
+    unlinked at the end.
     """
     actions: list[setup_plan.PlannedAction] = []
     planned_packages: set[str] = set()
@@ -422,6 +478,13 @@ def _plan_actions(
                     profile=profile,
                 ),
             )
+    planned_names = {_action.install.package for _action in actions if _action.install is not None}
+    actions.extend(
+        setup_plan.PlannedAction(
+            kind=setup_plan.ActionKind.INSTALL,
+            install=_install,
+        ) for _install in listed_installs if _install.package not in planned_names
+    )
     for config_name in selected_configs.configs_to_unlink:
         actions.append(
             setup_plan.PlannedAction(

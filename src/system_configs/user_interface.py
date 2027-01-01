@@ -34,6 +34,7 @@ from system_configs.config_pipeline import (
     link_record,
     load_system_profile,
     machine_paths,
+    package_managers,
     select_configs,
     setup_plan,
     setup_steps,
@@ -366,6 +367,25 @@ def _show_what_is_left_out(
         )
 
 
+def _show_unlisted_packages(
+    *,
+    unlisted_packages: dict[package_managers.PackageManager, tuple[str, ...]],
+) -> None:
+    """Name what a fresh machine would not get back; only `check` says it, since leaving a package out is fine."""
+    num_packages = sum(len(_packages) for _packages in unlisted_packages.values())
+    packages_were_found = num_packages > 0
+    if not packages_were_found:
+        return
+    manage_log.log_note(
+        f"{num_packages} packages are installed but not registered, so a fresh machine will not have them; "
+        "add the ones to keep under `[packages]` in the profile",
+        items={
+            _package_manager: ", ".join(_packages)
+            for _package_manager, _packages in unlisted_packages.items()
+        },
+    )
+
+
 def _show_installs(
     *,
     install_actions: tuple[setup_plan.PlannedAction, ...],
@@ -632,9 +652,13 @@ def check() -> None:
         inventory=inventory,
         profile=profile,
     )
+    state = detect_system_state.detect_system_state(
+        configs=selected_configs.configs,
+        profile=profile,
+    )
     plan = build_setup_plan.build_setup_plan(
         selected_configs=selected_configs,
-        state=detect_system_state.detect_system_state(configs=selected_configs.configs),
+        state=state,
         profile=profile,
     )
     differences = _find_differences(
@@ -660,6 +684,13 @@ def check() -> None:
         differences=differences,
         selected_configs=selected_configs,
         paths=paths,
+    )
+    _show_unlisted_packages(
+        unlisted_packages=build_setup_plan.find_unlisted_packages(
+            selected_configs=selected_configs,
+            state=state,
+            profile=profile,
+        ),
     )
     manage_log.log_outcome(
         "checked this machine; nothing was changed",
@@ -696,7 +727,10 @@ def apply(
     )
     plan = build_setup_plan.build_setup_plan(
         selected_configs=selected_configs,
-        state=detect_system_state.detect_system_state(configs=selected_configs.configs),
+        state=detect_system_state.detect_system_state(
+            configs=selected_configs.configs,
+            profile=profile,
+        ),
         profile=profile,
         links_only=links_only or (not paths.home_is_real),
     )

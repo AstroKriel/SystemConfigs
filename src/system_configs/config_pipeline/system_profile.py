@@ -7,6 +7,9 @@
 ## stdlib
 from dataclasses import dataclass
 
+## local
+from system_configs.config_pipeline import package_managers, validate_fields
+
 ##
 ## === DATA TYPES
 ##
@@ -36,6 +39,10 @@ class SystemProfile:
 
     - `exclude_package_managers`:
         Which never to use.
+
+    - `packages`:
+        The packages to have on this machine that no config needs, by package manager; `None` means
+        that the profile does not keep track of them.
     """
 
     platform_tags: tuple[str, ...] = ()
@@ -47,6 +54,27 @@ class SystemProfile:
     package_managers: tuple[str, ...] = ()
     prefer_package_managers: tuple[str, ...] = ()
     exclude_package_managers: tuple[str, ...] = ()
+    packages: dict[str, tuple[str, ...]] | None = None
+
+    def __post_init__(
+        self,
+    ) -> None:
+        if self.packages is not None:
+            validate_fields.ensure_known_keys(
+                self.packages,
+                known_keys=tuple(package_managers.CMD_BY_PACKAGE_MANAGER),
+                param_name="packages",
+            )
+            self._ensure_packages_are_not_excluded(packages=self.packages)
+
+    def _ensure_packages_are_not_excluded(
+        self,
+        *,
+        packages: dict[str, tuple[str, ...]],
+    ) -> None:
+        for package_manager in packages:
+            if package_manager in self.exclude_package_managers:
+                raise ValueError(f"`packages` lists some for `{package_manager}`, which the profile excludes.")
 
 
 ## } MODULE

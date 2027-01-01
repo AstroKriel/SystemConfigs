@@ -18,6 +18,7 @@ from huginn import manage_shell
 from system_configs.config_pipeline import (
     config_inventory,
     package_managers,
+    system_profile,
     system_state,
 )
 
@@ -42,10 +43,13 @@ DETECTABLE_PLATFORM_TAGS: tuple[str, ...] = ("linux", "macos", *KNOWN_DISTRIBUTI
 def detect_system_state(
     *,
     configs: tuple[config_inventory.Config, ...] = (),
+    profile: system_profile.SystemProfile | None = None,
     os_release_path: Path = OS_RELEASE_PATH,
 ) -> system_state.SystemState:
     """
     Find out what this machine is, which package managers it has, and which `configs` are installed.
+
+    The packages that were asked for by name are only looked up for a `profile` that keeps track of them.
 
     This is the only stage that looks at the machine; the others are given the `SystemState`.
     """
@@ -60,6 +64,12 @@ def detect_system_state(
     )
     config_names = {_config.config_name for _config in configs}
     dependencies = {_dependency for _config in configs for _dependency in _config.manifest.dependencies}
+    if (profile is None) or (profile.packages is None):
+        listed_packages: set[str] = set()
+        chosen_packages: dict[package_managers.PackageManager, tuple[str, ...]] = {}
+    else:
+        listed_packages = {_package for _names in profile.packages.values() for _package in _names}
+        chosen_packages = _find_chosen_packages(present_package_managers=present_package_managers)
     return system_state.SystemState(
         platform_tags=platform_tags,
         package_managers=present_package_managers,
@@ -70,9 +80,10 @@ def detect_system_state(
             )
         ),
         installed_packages=_find_installed_packages(
-            packages=tuple(sorted(dependencies - config_names)),
+            packages=tuple(sorted((dependencies - config_names) | listed_packages)),
             present_package_managers=present_package_managers,
         ),
+        chosen_packages=chosen_packages,
     )
 
 
@@ -150,6 +161,19 @@ def _find_installed_packages(
         return tuple(_package for _package in packages if _package in found_packages)
     else:
         return ()
+
+
+def _find_chosen_packages(
+    *,
+    present_package_managers: tuple[str, ...],
+) -> dict[package_managers.PackageManager, tuple[str, ...]]:
+    """Return the packages that were asked for by name; one that pacman has no source for counts as from the AUR."""
+    if "pacman" not in present_package_managers:
+        return {}
+    return {
+        "pacman": tuple(_query_packages(cmd_parts=["pacman", "-Qqen"]).split()),
+        "aur": tuple(_query_packages(cmd_parts=["pacman", "-Qqem"]).split()),
+    }
 
 
 def _query_packages(
