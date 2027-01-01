@@ -23,14 +23,4 @@ create_alias_if_present --var DSCONFIGS --alias dsconfigs --dir "$DSYS/SystemCon
 create_alias_if_present --var DTEACH --alias dteach --dir "$DREPOS/teaching"
 create_alias_if_present --var DBITES --alias dbites --dir "$DTEACH/BiteSizePython"
 
-##
-## === DATA FOLDERS OF MY TOOLS
-##
-
-## each tool reads its settings and data from the folder named here
-DTOOLS_SUBMODULES="$DREPOS/tools/DevTools/submodules"
-[[ -d "$DTOOLS_SUBMODULES/arXivScraper-worktrees/nkriel-config" ]] && export ARXIVSCRAPER_ROOT="$DTOOLS_SUBMODULES/arXivScraper-worktrees/nkriel-config"
-[[ -d "$DTOOLS_SUBMODULES/BibLookup" ]] && export BIBLOOKUP_ROOT="$DTOOLS_SUBMODULES/BibLookup"
-unset DTOOLS_SUBMODULES
-
 ## .

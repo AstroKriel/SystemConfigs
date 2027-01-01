@@ -14,7 +14,6 @@ editors = [
 ]
 
 tools = [
-  "git",
   "ghostty",
   "tmux",
   "yazi",

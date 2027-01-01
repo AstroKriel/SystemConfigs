@@ -12,7 +12,6 @@
   "~/.config/autostart/conky.desktop": "configs/system/pc/arch-x11/conky/conky.desktop",
   "~/.config/conky/conky.conf": "configs/system/pc/arch-x11/conky/conky.conf",
   "~/.config/ghostty": "configs/tools/ghostty",
-  "~/.config/git": "configs/tools/git",
   "~/.config/libinput-gestures.conf": "configs/system/pc/arch-x11/touchpad-workspace-gestures.conf",
   "~/.config/nvim": "configs/editors/nvim",
   "~/.config/systemd/user/conky.service": "configs/system/pc/arch-x11/conky/conky.service",
