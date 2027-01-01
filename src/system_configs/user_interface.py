@@ -874,63 +874,86 @@ def unlink(
 
 
 ##
-## === TOOL
+## === SHARED ARGUMENTS
 ##
 
-_CONFIG_NAME_ARGUMENT = cmd_args.PositionalArgument(
+_CONFIG_NAME_ARG = cmd_args.PositionalArgument(
     param_name="config_name",
     description=f"the name of a config, as `{TOOL_NAME} list-configs` shows it",
     input_value_type=cmd_args.InputValueTypes.TEXT,
+)
+
+##
+## === COMMAND TABLE
+##
+
+## --- LOOK
+
+_LIST_CONFIGS_CMD = manage_cli.Command(
+    name="list-configs",
+    description="show every config, and which ones this machine uses",
+    fn=list_configs,
+)
+
+_CHECK_CMD = manage_cli.Command(
+    name="check",
+    description="check every manifest and the profile, and show how this machine differs",
+    fn=check,
+)
+
+## --- CHANGE
+
+_APPLY_CMD = manage_cli.Command(
+    name="apply",
+    description="install and set up what is missing, after asking, and link every config in the profile",
+    fn=apply,
+    args=[
+        cmd_args.FlagArgument(
+            long_arg_name="links-only",
+            description="link every config, without installs or setup steps",
+        ),
+    ],
+)
+
+_LINK_CMD = manage_cli.Command(
+    name="link",
+    description="link one config, to try it out",
+    fn=link,
+    args=[_CONFIG_NAME_ARG],
+)
+
+_UNLINK_CMD = manage_cli.Command(
+    name="unlink",
+    description="remove the links of one config, and put back what was there before",
+    fn=unlink,
+    args=[_CONFIG_NAME_ARG],
+)
+
+## --- GROUPS
+
+_LOOK_GROUP = manage_cli.CommandGroup(
+    title="Look",
+    cmds=[
+        _LIST_CONFIGS_CMD,
+        _CHECK_CMD,
+    ],
+)
+
+_CHANGE_GROUP = manage_cli.CommandGroup(
+    title="Change",
+    cmds=[
+        _APPLY_CMD,
+        _LINK_CMD,
+        _UNLINK_CMD,
+    ],
 )
 
 COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
     name=TOOL_NAME,
     description="sets up this machine from the configs in this repo",
     cmd_groups=[
-        manage_cli.CommandGroup(
-            title="Look",
-            cmds=[
-                manage_cli.Command(
-                    name="list-configs",
-                    description="show every config, and which ones this machine uses",
-                    fn=list_configs,
-                ),
-                manage_cli.Command(
-                    name="check",
-                    description="check every manifest and the profile, and show how this machine differs",
-                    fn=check,
-                ),
-            ],
-        ),
-        manage_cli.CommandGroup(
-            title="Change",
-            cmds=[
-                manage_cli.Command(
-                    name="apply",
-                    description=
-                    "install and set up what is missing, after asking, and link every config in the profile",
-                    fn=apply,
-                    args=[
-                        cmd_args.FlagArgument(
-                            long_arg_name="links-only",
-                            description="link every config, without installs or setup steps",
-                        ),
-                    ],
-                ),
-                manage_cli.Command(
-                    name="link",
-                    description="link one config, to try it out",
-                    fn=link,
-                    args=[_CONFIG_NAME_ARGUMENT],
-                ),
-                manage_cli.Command(
-                    name="unlink",
-                    description="remove the links of one config, and put back what was there before",
-                    fn=unlink,
-                    args=[_CONFIG_NAME_ARGUMENT],
-                ),
-            ],
-        ),
+        _LOOK_GROUP,
+        _CHANGE_GROUP,
     ],
 )
 

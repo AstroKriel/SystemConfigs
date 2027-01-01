@@ -14,9 +14,12 @@ import unittest
 
 from pathlib import Path
 
+## personal
+from huginn import manage_cli
+
 ## local
 from scripts.setup import save_reference_links
-from system_configs import project_dirs
+from system_configs import project_dirs, user_interface
 from utests.config_pipeline import make_configs
 
 ##
@@ -543,6 +546,18 @@ class TestUserInterface_OneConfig(unittest.TestCase):
         (machine.home_dir / ".zshrc").write_text("mine\n")
         machine.run_and_check("unlink", "zsh")
         self.assertEqual((machine.home_dir / ".zshrc").read_text(), "mine\n")
+
+
+class TestCommandTable_Groups(unittest.TestCase):
+
+    def test_every_cmd_is_in_a_group(
+        self,
+    ) -> None:
+        listed_cmds = user_interface.COMMAND_LINE_TOOL.all_cmds
+        module_values: list[object] = list(vars(user_interface).values())
+        for value in module_values:
+            if isinstance(value, manage_cli.Command):
+                self.assertIn(value, listed_cmds, value.name)
 
 
 ##
