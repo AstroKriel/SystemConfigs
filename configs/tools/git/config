@@ -1,3 +1,6 @@
+# only what is personal. How git behaves (pull, merge, conflicts, default branch) is set by
+# `git_helpers set-global-config`, which writes to ~/.gitconfig; git reads both files.
+
 [user]
     name = Neco Kriel
     # the noreply address of GitHub: it links commits to my account without showing my own address
@@ -6,14 +9,3 @@
 [core]
     # --wait holds the terminal until the file is closed
     editor = zeditor --wait
-
-[pull]
-    rebase = true
-    ff = true
-
-[merge]
-    ff = true
-
-[rerere]
-    # remember how a conflict was solved, and solve it the same way next time
-    enabled = true
