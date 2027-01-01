@@ -23,8 +23,6 @@ Install the base tools needed to clone the repo and run setup commands.
 | Arch Linux | `sudo pacman -S git base-devel` |
 | Debian or Ubuntu | `sudo apt update && sudo apt install -y git build-essential` |
 
-Package managers are intentionally not hard-coded into the setup scripts. Use the native package manager for the system unless a specific tool requires another source.
-
 Install `uv`, then open a new terminal so `uv` is available on `PATH`.
 
 ```bash
@@ -116,20 +114,21 @@ extras = ["arch-x11/touchpad-workspace-gestures.conf"]
 
 ## Install Applications
 
-The setup scripts configure applications, but they do not install every application package. Install the shell, editors, tools, and extras required by the selected profile before running the full setup.
-
-Example package commands:
+`apply` installs what is missing for the selected profile: the program of each config, and the packages it depends on. It lists the exact commands and asks before it runs them, then links the configs.
 
 ```bash
-# macOS with Homebrew
-brew install tmux ffmpeg
-brew install --cask ghostty zed
-
-# Arch Linux
-sudo pacman -S tmux yazi ffmpeg zed
+uv run system-configs apply
 ```
 
-> **Note:** Some packages have different names or sources across systems. Install equivalent applications for the selected profile rather than treating the examples as mandatory.
+See what it would do without changing anything:
+
+```bash
+uv run system-configs check
+```
+
+Each config names its packages in its `_manifest.toml`. When a config starts to need another package, add it to `dependencies` there and run `apply`, instead of installing it by hand.
+
+> **Note:** Nothing is installed on HPC machines. A missing package manager is reported, with how to install it.
 
 ---
 
@@ -232,7 +231,7 @@ type reload_zsh
 | Decision | Reason |
 |---|---|
 | Use `this-system.toml` instead of command-line profile flags | The active profile is a long-term machine choice, not a one-off run option |
-| Keep package installation outside setup scripts | Package names and installers differ across systems |
+| Each config names its packages for each package manager | Package names and installers differ across systems |
 | Use profile subscriptions | The repo can contain more configs than any one system needs |
 | Use platform tags for extras | Platform-specific files are skipped when the active profile does not satisfy their requirements |
 | Generate large editor JSON files from modules | Smaller files are easier to review and edit |
