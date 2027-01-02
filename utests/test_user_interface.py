@@ -51,9 +51,8 @@ user_interface.main()
 """
 PLATFORM_TAGS_BY_PROFILE: dict[str, str] = {
     "arch-x11": "linux,arch",
+    "hpc": "linux",
     "macos": "macos",
-    "remote-pbs": "linux",
-    "remote-slurm": "linux",
     "ubuntu-mint": "linux,ubuntu",
 }
 
