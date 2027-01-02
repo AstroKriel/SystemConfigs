@@ -11,6 +11,8 @@ uv run -m scripts.setup.<layer> <args>
 
 All setup commands support `--dry-run` where the layer exposes it.
 
+How to use the tmux config is in [`configs/tools/tmux/README.md`](configs/tools/tmux/README.md).
+
 ---
 
 ## Bootstrap
@@ -188,14 +190,6 @@ Check which subscribed tools are installed before applying tool configs:
 ```bash
 uv run -m scripts.setup.tools --check-only --all
 ```
-
----
-
-## Using the Configs
-
-To get going again with a tool, read the README next to its config:
-
-- tmux: [`configs/tools/tmux/README.md`](configs/tools/tmux/README.md)
 
 ---
 
