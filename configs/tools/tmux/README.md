@@ -10,8 +10,10 @@ Every shortcut starts with the prefix, the backtick key: press `` ` ``, let go, 
 
 | Key | What it shows |
 |---|---|
-| `` ` `` then `?` | every tmux key, with what it does; `/` searches the list, and `q` closes it |
+| `` ` `` then `?` | the keys that follow `` ` ``, with what each does; `/` searches the list, and `q` closes it |
 | `` ` `` then `H` | the quick reference of Neovim, or of Vim where Neovim is missing; `q` closes it |
+
+> **Note:** the list leaves out the keys inside copy mode, where tmux scrolls and searches, and those that the plugins add. They are in `SystemNotes/terminal/keybindings-tmux.md`.
 
 ---
 
