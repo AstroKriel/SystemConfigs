@@ -1,12 +1,12 @@
 # tmux
 
-How to get going again with this tmux config.
-
-Every shortcut starts with the prefix, the backtick key: press `` ` ``, let go, then press the next key. `PREFIX` shows in the bottom right corner while tmux waits for that key. To type a backtick itself, press it twice.
+The shortcuts of this tmux config: how to find any of them again, and which ones to start with. Every shortcut starts with the prefix, which is the backtick key: press `` ` ``, let go, then press the next key. `PREFIX` shows in the bottom right corner while tmux waits for that key. To type a backtick, press `` ` `` twice.
 
 ---
 
-## Finding a Key
+## Quick start
+
+### Finding a key
 
 | Key | What it shows |
 |---|---|
@@ -15,11 +15,9 @@ Every shortcut starts with the prefix, the backtick key: press `` ` ``, let go, 
 
 > **Note:** the list leaves out the keys inside copy mode, where tmux scrolls and searches, and those that the plugins add. They are in `SystemNotes/terminal/keybindings-tmux.md`.
 
----
+### Getting around
 
-## Getting Around
-
-A workspace holds windows, and a window holds panels. tmux itself calls a workspace a session, and a panel a pane, so those are the words in its key list.
+A workspace holds windows, and a window holds panels. tmux calls a workspace a session, and a panel a pane, so its key list uses those words.
 
 Open the workspace `main`, or return to it if it is already running:
 
@@ -27,7 +25,7 @@ Open the workspace `main`, or return to it if it is already running:
 tmux new-session -A -s main
 ```
 
-These are enough to start with, each pressed after `` ` ``:
+Start with these keys, each pressed after `` ` ``:
 
 | Key | Action |
 |---|---|
@@ -35,32 +33,28 @@ These are enough to start with, each pressed after `` ` ``:
 | `n` | go to the next window |
 | `\|` | add a panel to the right |
 | `-` | add a panel below |
-| arrow keys | move between panels |
+| `Left`, `Right`, `Up`, `Down` | move between panels |
 | `z` | make a panel fill the window, and again to undo it |
 | `x` | close the panel |
 | `s` | pick from all workspaces |
 | `f` | search what the panel has printed; `n` goes to older matches, and `q` leaves |
 | `d` | leave tmux, with everything still running |
 
----
-
-## The Pattern
+### Widening or reversing a key
 
 A plain key acts on what is in front of you, `Ctrl` widens it, and `Shift` reverses it:
 
-| Plain key | With a modifier |
+| Plain key | With `Ctrl` or `Shift` |
 |---|---|
 | `t` renames the window | `Ctrl+t` renames the workspace |
 | `w` closes the window | `Ctrl+w` closes the workspace |
 | `f` searches the output of the panel | `Ctrl+f` opens all of it in the editor |
-| `n` goes to the next window | `N` goes to the previous one |
+| `n` goes to the next window | `Shift+n` goes to the previous window |
 
-Not every key has such a pair: `Ctrl+n` and `Ctrl+s` open a new window and a new workspace.
+> **Note:** `Ctrl+n` and `Ctrl+s` do not follow this pattern. `Ctrl+n` opens a new window, and `Ctrl+s` opens a new workspace.
 
----
+### Changing a key
 
-## Changing a Key
+Edit [`configs/tools/tmux/conf/02-keybindings.conf`](conf/02-keybindings.conf), or [`configs/tools/tmux/conf/03-panes.conf`](conf/03-panes.conf) for the keys of panels. Describe each key with `-N`, since `` ` `` then `?` lists only keys that have a description. Then press `` ` `` then `r` to reload the config.
 
-The keys are in [`configs/tools/tmux/conf/02-keybindings.conf`](conf/02-keybindings.conf), and those for panels in [`configs/tools/tmux/conf/03-panes.conf`](conf/03-panes.conf). Give each one a description with `-N`, which is the text that `` ` `` then `?` shows. Then press `` ` `` then `r` to reload the config.
-
-> **Note:** reloading also sends `Ctrl+c` to the panel, so press it where nothing is running.
+> **Note:** reloading also sends `Ctrl+c` to the panel, which stops whatever runs in it.
