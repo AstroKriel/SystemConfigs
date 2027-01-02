@@ -191,6 +191,14 @@ uv run -m scripts.setup.tools --check-only --all
 
 ---
 
+## Using the Configs
+
+To get going again with a tool, read the README next to its config:
+
+- tmux: [`configs/tools/tmux/README.md`](configs/tools/tmux/README.md)
+
+---
+
 ## Editing Generated Config
 
 Some editor configs are generated from smaller tracked modules.
