@@ -1,6 +1,6 @@
 # tmux
 
-This tmux configuration uses the backtick (`` ` ``) as the `PREFIX` key. To type a backtick, press it twice.
+This tmux configuration uses the backtick (`` ` ``) as the `PREFIX` key. Press it twice to escape the prefix and type a backtick.
 
 ---
 
