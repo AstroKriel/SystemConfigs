@@ -5,7 +5,12 @@
 ##
 
 ## stdlib
+import shutil
+import subprocess
+import tempfile
 import unittest
+
+from pathlib import Path
 
 ## local
 from scripts.setup import save_reference_links
@@ -134,15 +139,46 @@ class TestConfigs_Profiles(unittest.TestCase):
     def test_nothing_is_installed_on_hpc(
         self,
     ) -> None:
-        for profile_name in ("remote-pbs", "remote-slurm"):
-            with self.subTest(profile_name=profile_name):
-                plan = _plan_setup(
-                    profile_name=profile_name,
-                    is_new_machine=True,
+        plan = _plan_setup(
+            profile_name="hpc",
+            is_new_machine=True,
+        )
+        action_kinds = {_action.kind for _action in plan.actions}
+        self.assertNotIn(setup_plan.ActionKind.INSTALL, action_kinds)
+        self.assertIn("tmux", plan.skipped_configs)
+
+
+class TestConfigs_SchedulerAliases(unittest.TestCase):
+
+    def test_aliases_follow_the_scheduler_of_the_cluster(
+        self,
+    ) -> None:
+        for program_names, expected_aliases in (
+            (("squeue", ), {"sme", "swatch"}),
+            (("qstat", ), {"qme", "qwatch"}),
+            (("squeue", "qstat"), {"sme", "swatch"}),
+            ((), set[str]()),
+        ):
+            with self.subTest(program_names=program_names), tempfile.TemporaryDirectory() as temporary_name:
+                programs_dir = Path(temporary_name)
+                for program_name in program_names:
+                    program_path = programs_dir / program_name
+                    program_path.write_text("#!/bin/sh\n")
+                    program_path.chmod(0o755)
+                result = subprocess.run(
+                    args=[
+                        str(shutil.which("bash")),
+                        "-c",
+                        'source "$1"; compgen -a || true',
+                        "bash",
+                        str(CONFIGS_ROOT / "system" / "hpc" / "scheduler.sh"),
+                    ],
+                    env={"PATH": str(programs_dir)},
+                    capture_output=True,
+                    text=True,
+                    check=True,
                 )
-                action_kinds = {_action.kind for _action in plan.actions}
-                self.assertNotIn(setup_plan.ActionKind.INSTALL, action_kinds)
-                self.assertIn("tmux", plan.skipped_configs)
+                self.assertEqual(set(result.stdout.split()), expected_aliases)
 
 
 ##

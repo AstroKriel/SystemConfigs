@@ -4,19 +4,12 @@ from pathlib import Path
 from scripts.setup._extras.config import SYSTEM_DIR, ExtraConfig
 
 EXTRAS: dict[str, ExtraConfig] = {
-    "hpc/pbs.sh":
+    "hpc/scheduler.sh":
     ExtraConfig(
-        name="PBS scheduler aliases",
-        source_path=SYSTEM_DIR / "hpc" / "pbs.sh",
+        name="Scheduler aliases",
+        source_path=SYSTEM_DIR / "hpc" / "scheduler.sh",
         target_path=Path.home() / ".shell_hpc",
-        required_platforms=("linux", "remote", "hpc", "pbs"),
-    ),
-    "hpc/slurm.sh":
-    ExtraConfig(
-        name="Slurm scheduler aliases",
-        source_path=SYSTEM_DIR / "hpc" / "slurm.sh",
-        target_path=Path.home() / ".shell_hpc",
-        required_platforms=("linux", "remote", "hpc", "slurm"),
+        required_platforms=("linux", "remote", "hpc"),
     ),
 }
 

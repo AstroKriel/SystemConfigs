@@ -6,7 +6,6 @@ platforms = [
   "linux",
   "remote",
   "hpc",
-  "slurm",
 ]
 
 editors = []
@@ -16,5 +15,5 @@ tools = [
 ]
 
 extras = [
-  "hpc/slurm.sh",
+  "hpc/scheduler.sh",
 ]

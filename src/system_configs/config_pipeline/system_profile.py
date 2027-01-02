@@ -29,7 +29,7 @@ class SystemProfile:
         What the machine is, such as `linux`, `x11` or `hpc`; matched against `when.platform_tag`.
 
     - `extras`:
-        Config names, or the path of a file that a config links, such as `hpc/pbs.sh`.
+        Config names, or the path of a file that a config links, such as `hpc/scheduler.sh`.
 
     - `package_managers`:
         Which this machine must have; one that is missing is a problem, even if nothing needs it.
